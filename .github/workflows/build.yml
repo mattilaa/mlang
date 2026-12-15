@@ -37,7 +37,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
@@ -113,7 +113,7 @@ jobs:
           tar -czf build-cache.tar.gz build
 
       - name: Upload compiled binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mlang-binaries-${{ matrix.platform }}
           path: dist
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload build tree for testing
         if: matrix.platform == 'linux'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mlang-build-tree-linux
           path: build-cache.tar.gz
@@ -140,7 +140,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install dependencies
         run: |
@@ -157,7 +157,7 @@ jobs:
           .venv/bin/python -m pip install -r tests/requirements.txt
 
       - name: Download build tree
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: mlang-build-tree-linux
 
@@ -200,7 +200,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-linux
           path: artifacts
@@ -235,7 +235,7 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Linux dependencies
         if: matrix.platform == 'linux'
@@ -321,7 +321,7 @@ jobs:
 
       - name: Upload ASan test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-asan-${{ matrix.platform }}
           path: |
