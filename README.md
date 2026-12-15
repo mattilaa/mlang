@@ -1883,11 +1883,9 @@ Committing `docs/wiki/` to the main repository records the generated documents.
 The live GitHub Wiki uses a separate Git repository and needs its own push.
 Choose either SSH or HTTPS for authentication:
 
-- **SSH** uses an SSH key registered with your GitHub account. The example
-  below uses SSH, which is convenient if you already push the main repository
-  over SSH.
-- **HTTPS** is also supported. Replace the clone command below with
-  `git clone https://github.com/mattilaa/mlang.wiki.git /tmp/mlang.wiki`.
+- **SSH** uses an SSH key registered with your GitHub account. It is the default,
+  which is convenient if you already push the main repository over SSH.
+- **HTTPS** is also supported with the `--wiki-url` option shown below.
   When prompted, enter your GitHub username and use a personal access token
   as the password, or authenticate through a credential helper such as Git
   Credential Manager. GitHub account passwords are no longer accepted for
@@ -1897,25 +1895,17 @@ Both methods require write access to the wiki repository to push changes.
 See [GitHub's remote authentication documentation](https://docs.github.com/en/get-started/git-basics/managing-remote-repositories)
 for details.
 
-To publish those files to GitHub Wiki later, clone the wiki repository and use
-it as the output directory:
+Releases publish the wiki automatically. To publish it at another time, update
+your checkout of `main`, preview the changes, then push them:
 
 ```sh
-git clone git@github.com:mattilaa/mlang.wiki.git /tmp/mlang.wiki
-python3 scripts/generate_github_wiki.py --output /tmp/mlang.wiki
-cd /tmp/mlang.wiki
-git add .
-git commit -m "Update MLang wiki documentation"
-git push
+scripts/publish_wiki.sh --dry-run
+scripts/publish_wiki.sh
 ```
 
-If an existing HTTPS clone prompts for a username and you prefer your configured
-SSH key, press Ctrl-C to cancel the prompt, then switch its remote and retry:
-
-```sh
-git -C /tmp/mlang.wiki remote set-url origin git@github.com:mattilaa/mlang.wiki.git
-git -C /tmp/mlang.wiki push
-```
+The script stops if `docs/wiki/` is out of date. It also removes generated pages
+whose source documents no longer exist, and leaves handwritten pages alone. For
+HTTPS, add `--wiki-url https://github.com/mattilaa/mlang.wiki.git`.
 
 Use `--repo-url` if the GitHub repository owner or URL differs from
 `https://github.com/mattilaa/mlang`.

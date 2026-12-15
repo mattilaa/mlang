@@ -619,6 +619,11 @@ def clean_output_dir(out_dir: Path, pages: list[Page]) -> None:
             path = out_dir / filename
             if path.exists() and path.is_file():
                 path.unlink()
+        # Pages whose source was removed are no longer registered, but still
+        # carry the generator's notice. Handwritten pages do not.
+        for path in out_dir.glob("*.md"):
+            if path.read_text(encoding="utf-8").startswith(GENERATED_NOTICE.rstrip()):
+                path.unlink()
         return
     shutil.rmtree(out_dir)
 

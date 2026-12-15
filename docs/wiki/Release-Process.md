@@ -4,8 +4,8 @@
 
 MLang releases use tags named `vMAJOR.MINOR.BUGFIX`, for example `v0.4.3`.
 The release workflow builds Linux x86_64 and macOS arm64 archives, an unsigned
-macOS installer, and SHA-256 checksums. After publication, it opens a pull
-request to increment `BUGFIX` by one. **Reviewing and merging that PR is the
+macOS installer, and SHA-256 checksums. After publication, it updates the
+GitHub wiki and opens a pull request to increment `BUGFIX` by one. **Reviewing and merging that PR is the
 user confirmation for the version bump.**
 
 ## One-time GitHub setup
@@ -65,7 +65,11 @@ user confirmation for the version bump.**
    in the README and the archive's `INSTALL.txt`.
 7. Use **Edit** on the release to review the generated notes, incorporate the
    relevant `RELEASE_NOTES.md` entry, and save.
-8. Open **Pull requests > Bump patch version after vX.Y.Z**. Review the
+8. Check that the **Publish GitHub wiki** job succeeded and that the
+   [wiki's release notes](https://github.com/mattilaa/mlang/wiki/Release-Notes)
+   show the new version. If it failed, run `scripts/publish_wiki.sh` from an
+   up-to-date default branch. The release is not finished until the wiki is.
+9. Open **Pull requests > Bump patch version after vX.Y.Z**. Review the
    change to `version.txt`. For `v0.4.3`, the proposed source version is `0.4.4`.
    Approve any pending workflow runs in the PR's merge box, wait for required
    checks, and merge the PR to confirm the bump. The workflow leaves this
