@@ -72,7 +72,7 @@ If you are new to MLang, read these pages in this order:
 ## Quick Links
 
 - [Release Notes](Release-Notes)
-  Published release changes and migration notes, including MLang 0.4.5.
+  Published release changes and migration notes, including MLang 0.4.6.
 
 - [Quick Guide](Quick-Guide)
   A short introduction with small examples and “how do I write code in this
@@ -82,7 +82,7 @@ If you are new to MLang, read these pages in this order:
   tooling features with links to examples and focused regression tests.
 - [Immediate Functions](Language-Syntax#ceval-immediate-functions) and
   [Static Initialization](Language-Syntax#cinit-static-initialization)
-  The 0.4.6 development additions: [`ceval`](Language-Syntax) calls must evaluate at compile time;
+  The 0.4.6 additions: [`ceval`](Language-Syntax) calls must evaluate at compile time;
   [`cinit`](Language-Syntax) initializes mutable globals and local statics as static data.
 - [Inline Fixed-Size Arrays (fixedarray)](Fixedarray)
   Exactly sized inline storage, value semantics, the difference from

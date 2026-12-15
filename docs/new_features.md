@@ -7,7 +7,7 @@ focused `.mla` example was added under `examples/`.
 
 ## Table of Contents
 
-- [MLang 0.4.6 development](#mlang-046-development)
+- [MLang 0.4.6](#mlang-046)
 - [MLang 0.4.5](#mlang-045)
 - [Core language](#core-language)
 - [Control flow and expressions](#control-flow-and-expressions)
@@ -18,7 +18,7 @@ focused `.mla` example was added under `examples/`.
 - [Package and tooling examples](#package-and-tooling-examples)
 - [See also](#see-also)
 
-## MLang 0.4.6 Development
+## MLang 0.4.6
 
 - **Immediate functions with `ceval`:** every call evaluates during compilation,
   including calls in runtime code. Prefix and postfix declarations, generics,
