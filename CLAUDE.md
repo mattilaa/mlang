@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-`mlang` is the compiler for the MLang language (`.mla` files), plus its stdlib, package manager, formatter, and LSP servers. The full README (`README.md`, ~115KB) and `docs/` are the detailed reference; the GitHub wiki under `docs/wiki/` is generated from `docs/` by `scripts/generate_github_wiki.py`, so edit `docs/`, not the wiki copies. Use the [`mlang-wiki` skill](.agents/skills/mlang-wiki/SKILL.md) to update the live wiki after documentation changes and in every release.
+`mlang` is the compiler for the MLang language (`.mla` files), plus its stdlib, package manager, formatter, and LSP servers. The full README (`README.md`, ~115KB) and `docs/` are the detailed reference; the GitHub wiki under `docs/wiki/` is generated from `docs/` by `scripts/generate_github_wiki.py`, so edit `docs/`, not the wiki copies. Use the [`mlang-wiki` skill](.agents/skills/mlang-wiki/SKILL.md) to update the live wiki after documentation changes and in every release. Use the [`mlang-release` skill](.agents/skills/mlang-release/SKILL.md) to prepare and publish releases.
 
 ## Build
 
