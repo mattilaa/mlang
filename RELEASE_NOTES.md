@@ -2,6 +2,12 @@
 
 Development version: 0.4.6.
 
+- Remove `dsp::reverb`, which was derived from the GPL-3.0 MVerb. Use the
+  independent `dsp::reverb2`, which has the same reverb types. Its `set_decay`
+  and `set_predelay` controls are named `set_decay_seconds` and
+  `set_predelay_ms` and use real units.
+- Include third-party license notices in the release packages.
+
 - Add `ceval` immediate functions: calls automatically evaluate at compile time,
   and runtime arguments and runtime function values are rejected.
 - Add `cinit` mutable globals/local statics with required static initialization;

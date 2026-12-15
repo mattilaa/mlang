@@ -6,8 +6,8 @@ Module file: `modules/dsp/reverb2.mla`
 algorithmic reverb. Its late field is an eight-delay Householder
 feedback-delay network (FDN), preceded by input allpass diffusion and predelay.
 Separate early-reflection taps, fractional-delay modulation, input bandwidth,
-high-frequency damping, bass decay, stereo width, and output controls make it
-more configurable than `dsp::reverb`.
+high-frequency damping, bass decay, stereo width, and output controls are
+configurable.
 
 No MVerb source, topology, tuning constants, or class structure is copied into
 this module. MVerb is GPL-3.0 software; `reverb2` instead uses original code and

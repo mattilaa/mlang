@@ -151,7 +151,9 @@ export MLANG_STDLIB_LIB_PATH="$root_dir/lib/mlang${MLANG_STDLIB_LIB_PATH:+:$MLAN
 exec "$root_dir/libexec/mlang/mlang" "$@"
 EOF
 chmod 0755 "$bundle_dir/bin/mlang" "$bundle_dir/libexec/mlang/mlang"
-cp "$repo_root/README.md" "$repo_root/LICENSE" "$bundle_dir/"
+cp "$repo_root/README.md" "$repo_root/LICENSE" \
+  "$repo_root/THIRD_PARTY_NOTICES.md" "$bundle_dir/"
+cp -R "$repo_root/licenses" "$bundle_dir/licenses"
 printf '%s\n' "$dependency_report" > "$bundle_dir/DEPENDENCIES.txt"
 if [[ "$platform" == macos ]]; then
   prerequisite_text="Install the runtime toolchain with: brew install llvm openssl@3"

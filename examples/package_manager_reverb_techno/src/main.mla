@@ -1,16 +1,16 @@
 /// \file main.mla
 /// \ingroup examples
-/// \brief 130 BPM sample sequence processed with dsp::reverb.
+/// \brief 130 BPM sample sequence processed with dsp::reverb2.
 
-mod dsp::reverb;
+mod dsp::reverb2;
 mod std::argparser;
 mod std::audio;
 mod std::strbuf;
 mod std::time;
 
-use dsp::reverb::Reverb;
-use dsp::reverb::ReverbType;
-use dsp::reverb::StereoFrame;
+use dsp::reverb2::Reverb2;
+use dsp::reverb2::Reverb2Type;
+use dsp::reverb2::Reverb2Frame;
 use std::argparser::ArgParser;
 use std::argparser::ParseResult;
 use std::audio::AudioDevice;
@@ -107,7 +107,7 @@ fn find_output_device(name: str8) -> i64 {
 fn main(argc: i32, args: list<str8>) -> i32 {
     var ap: ArgParser = ArgParser::new(
         "reverb_techno_sequence",
-        "Play a sample-based techno beat through the MLang dsp::reverb."
+        "Play a sample-based techno beat through the MLang dsp::reverb2."
     );
     ap.option("kick", "k", "Kick WAV path", "samples/19_02_01.WAV");
     ap.option("clap", "c", "Clap WAV path", "samples/19_02_08.WAV");
@@ -223,17 +223,17 @@ fn main(argc: i32, args: list<str8>) -> i32 {
         return 1;
     }
     let block: PcmBlock = block_r.unwrap();
-    var reverb: Reverb = Reverb::new(f32(output_rate));
+    var reverb: Reverb2 = Reverb2::new(f32(output_rate));
     reverb.set_mix(1.0f);
-    if type_id == 1 { reverb.set_type(ReverbType::Hall); }
-    else if type_id == 2 { reverb.set_type(ReverbType::Room); }
-    else if type_id == 3 { reverb.set_type(ReverbType::Plate); }
-    else if type_id == 4 { reverb.set_type(ReverbType::Gated); }
-    else if type_id == 5 { reverb.set_type(ReverbType::Reverse); }
-    else if type_id == 6 { reverb.set_type(ReverbType::NonlinearShort); }
-    else { reverb.set_type(ReverbType::NonlinearLong); }
+    if type_id == 1 { reverb.set_type(Reverb2Type::Hall); }
+    else if type_id == 2 { reverb.set_type(Reverb2Type::Room); }
+    else if type_id == 3 { reverb.set_type(Reverb2Type::Plate); }
+    else if type_id == 4 { reverb.set_type(Reverb2Type::Gated); }
+    else if type_id == 5 { reverb.set_type(Reverb2Type::Reverse); }
+    else if type_id == 6 { reverb.set_type(Reverb2Type::NonlinearShort); }
+    else { reverb.set_type(Reverb2Type::NonlinearLong); }
 
-    println!("MLang dsp::reverb techno sequence");
+    println!("MLang dsp::reverb2 techno sequence");
     println!("backend: {}; output: {} Hz, {} frame buffer", backend_name(), output_rate, buffer_frames);
     if selected_device >= 0 {
         println!("output device: [{}] {}", selected_device, device_name(selected_device));
@@ -273,7 +273,7 @@ fn main(argc: i32, args: list<str8>) -> i32 {
 
             let kick: f32 = source_sample(kick_samples, kick_channels, kick_frames, kick_position);
             let clap: f32 = source_sample(clap_samples, clap_channels, clap_frames, clap_position);
-            let wet: StereoFrame = reverb.process_stereo(clap * 0.65f, clap * 0.65f);
+            let wet: Reverb2Frame = reverb.process_stereo(clap * 0.65f, clap * 0.65f);
             let dry: f32 = kick * 0.68f + clap * 0.42f * (1.0f - clap_mix);
             block.set_stereo(
                 frame,

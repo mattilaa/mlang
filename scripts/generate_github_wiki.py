@@ -159,7 +159,6 @@ PAGES: list[Page] = [
     Page(Path("docs/dsp/convolution.md"), "dsp::convolution", "DSP-Convolution", "DSP Library"),
     Page(Path("docs/dsp/fft.md"), "dsp::fft", "DSP-FFT", "DSP Library"),
     Page(Path("docs/dsp/limiter.md"), "dsp::limiter", "DSP-Limiter", "DSP Library"),
-    Page(Path("docs/dsp/reverb.md"), "dsp::reverb", "DSP-Reverb", "DSP Library"),
     Page(Path("docs/dsp/reverb2.md"), "dsp::reverb2", "DSP-Reverb2", "DSP Library"),
     Page(Path("docs/dsp/envelope.md"), "dsp::envelope", "DSP-Envelope", "DSP Library"),
 ] + [
@@ -379,8 +378,6 @@ def inline_code_link(token: str) -> str | None:
             return "DSP-Envelope"
         if token.startswith("dsp::reverb2"):
             return "DSP-Reverb2"
-        if token.startswith("dsp::reverb"):
-            return "DSP-Reverb"
         return "DSP"
     module_link = stdlib_module_link(token)
     if module_link:

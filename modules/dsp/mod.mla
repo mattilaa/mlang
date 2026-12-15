@@ -9,7 +9,6 @@
 /// - `dsp::delay`
 /// - `dsp::fft`
 /// - `dsp::limiter`
-/// - `dsp::reverb`
 /// - `dsp::reverb2`
 ///
 /// @defgroup dsp dsp
@@ -24,7 +23,6 @@ mod dsp::envelope;
 mod dsp::delay;
 mod dsp::fft;
 mod dsp::limiter;
-mod dsp::reverb;
 mod dsp::reverb2;
 /// \endcond
 

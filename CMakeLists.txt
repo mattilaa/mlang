@@ -756,6 +756,15 @@ install(TARGETS mlang_std
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/mlang
                 COMPONENT mlang-core)
 
+# License and third-party notices must accompany the installed binaries.
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/mlang
+        COMPONENT mlang-core)
+install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/licenses
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/mlang
+        COMPONENT mlang-core)
+
 # Install stdlib modules for editor tooling and go-to-definition.
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/
         DESTINATION ${CMAKE_INSTALL_DATADIR}/mlang/stdlib

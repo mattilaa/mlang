@@ -2,7 +2,7 @@
 
 This MLang-only example loads two included mono WAV samples, schedules a
 four-beat techno pattern at 130 BPM, sends the clap through a selectable
-`dsp::reverb` type, and streams exactly 30 seconds through `std::audio`.
+`dsp::reverb2` type, and streams exactly 30 seconds through `std::audio`.
 
 The musical render is exactly 30 seconds. A short silent queue guard remains
 after it so the output stream can stop without reporting a shutdown underrun.

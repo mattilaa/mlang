@@ -337,7 +337,7 @@ for sequential output.
   damping, feedback, wet mix, and rendered tail controls.
 - `examples/package_manager_reverb_techno` — MLang-only 130 BPM techno
   sequencer using included kick and clap WAV samples. It sends the clap through
-  selectable hall, room, plate, gated, reverse, or nonlinear `dsp::reverb`
+  selectable hall, room, plate, gated, reverse, or nonlinear `dsp::reverb2`
   modes and streams a 30-second render through `std::audio`, with clap dry/wet
   control, output device selection, and sample-rate conversion.
 - `examples/package_manager_reverb2_trance` — configurable-BPM bass-drum,
