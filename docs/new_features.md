@@ -36,7 +36,7 @@ focused `.mla` example was added under `examples/`.
 The existing `cexpr` forms remain available for compile-time values, explicit
 evaluation, functions that can also run at runtime, and compile-time branches.
 See [the comparison of guarantees](language_builtins.md#compile-time-evaluation-and-static-initialization)
-and [unreleased changes](../RELEASE_NOTES.md#unreleased).
+and the [release notes](../RELEASE_NOTES.md#mlang-046).
 
 ## MLang 0.4.5
 

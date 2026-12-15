@@ -47,7 +47,8 @@ packages.
   `ReverbType` with `Reverb2Type`, and `StereoFrame` with `Reverb2Frame`. The
   reverb types have the same names, but they sound different.
 - `set_decay` and `set_predelay` are now `set_decay_seconds` and
-  `set_predelay_ms`, which take seconds and milliseconds.
+  `set_predelay_ms`, which take seconds and milliseconds. `set_density` and
+  `set_bandwidth` are now `set_diffusion` and `set_input_bandwidth`.
 
 # MLang 0.4.5
 
