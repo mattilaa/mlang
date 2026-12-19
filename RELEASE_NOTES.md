@@ -1,3 +1,43 @@
+# MLang 0.4.7
+
+MLang 0.4.7 adds USB and Bluetooth Low Energy connectivity to the standard
+library, and publishes the GitHub wiki automatically with every release.
+
+## Standard library
+
+- Add [`std::usb`](docs/stdlib/std_usb.md): USB device discovery, interface
+  claiming and release, and binary control, bulk, and interrupt transfers
+  through the libusb 1.0 runtime, which is loaded when scanning.
+- Add [`std::bluetooth`](docs/stdlib/std_bluetooth.md): BLE central scanning,
+  GATT service and characteristic discovery, binary reads and writes, and
+  bounded notification and indication polling. It uses CoreBluetooth on macOS
+  and BlueZ over the system D-Bus on Linux; other platforms report an
+  unavailable backend.
+- Executables embed an `NSBluetoothAlwaysUsageDescription` on macOS so
+  command-line tools can request Bluetooth access.
+- Add the `std_usb_demo.mla` and `std_bluetooth_demo.mla` examples.
+
+## Licensing
+
+- Document libusb (LGPL-2.1-or-later) and GLib (LGPL-2.1-or-later) in
+  `THIRD_PARTY_NOTICES.md` and ship their license texts. Both are loaded as
+  replaceable shared libraries at runtime and are not bundled.
+
+## Build and tooling
+
+- Test Linux USB transfers against a mock libusb, and BlueZ lifecycle, timeouts,
+  shared connections, and notification buffering, in CI.
+- The release workflow publishes the GitHub wiki after uploading the release
+  assets, and `scripts/publish_wiki.sh` publishes it by hand.
+- Update the CI actions to their Node.js 24 versions.
+
+## Runtime requirements
+
+- `std::usb` needs the libusb 1.0 runtime: `brew install libusb` on macOS, or
+  `libusb-1.0-0` on Debian/Ubuntu with suitable device permissions.
+- `std::bluetooth` on Linux needs a running BlueZ daemon, D-Bus, and the GLib
+  runtime. On macOS, allow Bluetooth access for the host application.
+
 # MLang 0.4.6
 
 MLang 0.4.6 adds compile-time `ceval` functions and `cinit` storage, removes the

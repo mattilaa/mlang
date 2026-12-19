@@ -11,7 +11,9 @@ For more documentation, visit the [MLang GitHub Wiki](https://github.com/mattila
 See [Concepts and Structural Requirements](Concepts) for named concepts,
 `where` constraints, and C++20-style structural `req` expressions.
 
-Version 0.4.6 adds [`ceval` immediate functions](#immediate-functions-with-ceval)
+Version 0.4.7 adds USB connectivity ([`std::usb`](Stdlib-Usb)) and
+Bluetooth Low Energy ([`std::bluetooth`](Stdlib-Bluetooth)) to the
+standard library. Version 0.4.6 added [`ceval` immediate functions](#immediate-functions-with-ceval)
 and [`cinit` static initialization](#static-initialization-with-cinit), alongside
 the existing [`cexpr`](Language-Syntax) compile-time evaluator.
 

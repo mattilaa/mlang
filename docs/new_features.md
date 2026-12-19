@@ -7,6 +7,7 @@ focused `.mla` example was added under `examples/`.
 
 ## Table of Contents
 
+- [MLang 0.4.7](#mlang-047)
 - [MLang 0.4.6](#mlang-046)
 - [MLang 0.4.5](#mlang-045)
 - [Core language](#core-language)
@@ -17,6 +18,19 @@ focused `.mla` example was added under `examples/`.
 - [Standard library feature examples](#standard-library-feature-examples)
 - [Package and tooling examples](#package-and-tooling-examples)
 - [See also](#see-also)
+
+## MLang 0.4.7
+
+- **USB devices with `std::usb`:** scan devices, claim interfaces, and run
+  binary control, bulk, and interrupt transfers through libusb. See
+  [std::usb](stdlib/std_usb.md) and [std_usb_demo.mla](../examples/std_usb_demo.mla).
+- **Bluetooth Low Energy with `std::bluetooth`:** scan peripherals, discover
+  GATT services, read and write characteristics, and poll notifications, on
+  macOS (CoreBluetooth) and Linux (BlueZ). See
+  [std::bluetooth](stdlib/std_bluetooth.md) and
+  [std_bluetooth_demo.mla](../examples/std_bluetooth_demo.mla).
+
+See the [release notes](../RELEASE_NOTES.md#mlang-047).
 
 ## MLang 0.4.6
 
