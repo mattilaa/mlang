@@ -148,7 +148,8 @@ jobs:
           sudo apt-get install -y \
             llvm-17 llvm-17-dev clang-17 lld-17 flex bison \
             libssl-dev libzstd-dev libz3-dev zlib1g-dev \
-            rapidjson-dev python3 python3-venv
+            rapidjson-dev python3 python3-venv pkg-config libusb-1.0-0-dev \
+            dbus python3-dbus python3-gi
 
       - name: Install Python test dependencies
         run: |
@@ -175,6 +176,9 @@ jobs:
           ctest --test-dir build \
             --output-on-failure \
             --output-junit "$PWD/artifacts/unit/ctest.xml"
+
+      - name: Linux connectivity integration
+        run: /usr/bin/python3 tests/linux_connectivity_test.py
 
       - name: Robot tests
         env:

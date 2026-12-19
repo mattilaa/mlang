@@ -28,8 +28,8 @@ Currently provided:
   patchbay routing inside one backend client.
 - `std/usb.mla`: libusb device enumeration, interface management, binary
   control, bulk and interrupt transfers with reusable buffers.
-- `std/bluetooth.mla`: macOS CoreBluetooth BLE central scanning, GATT
-  discovery, binary reads/writes, and nonblocking notification polling.
+- `std/bluetooth.mla`: CoreBluetooth on macOS and BlueZ on Linux for BLE central
+  scanning, GATT discovery, binary reads/writes, and nonblocking notification polling.
 - `std/testing.mla`: GoogleTest-like expectation helpers
   (`expect_true`, `expect_false`, `expect_eq`, `expect_not_eq`,
   `expect_array_eq`, `expect_array_not_eq`; and fatal

@@ -717,6 +717,11 @@ static void append_stdlib_link_args(
 #endif
     }
 
+#ifdef __linux__
+    append_unique_link_arg(linkArgs, "-ldl");
+    append_unique_link_arg(linkArgs, "-pthread");
+#endif
+
 #ifdef __APPLE__
     append_framework_link_args(linkArgs, "CoreFoundation");
     append_framework_link_args(linkArgs, "CoreGraphics");

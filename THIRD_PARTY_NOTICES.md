@@ -29,6 +29,13 @@ and notices and make the matching corresponding library source available under
 the LGPL. Preserve the user's ability to substitute a compatible modified
 library, in accordance with LGPL 2.1 section 6.
 
+On Linux, `std::bluetooth` uses the separately installed
+[GLib/GIO](https://gitlab.gnome.org/GNOME/glib) runtime (LGPL-2.1-or-later;
+[license text](licenses/GLib-LGPL-2.1.txt)) to communicate with the system
+[BlueZ](https://github.com/bluez/bluez) daemon over D-Bus. The release packages
+contain MLang's MIT-licensed adapter. The GLib runtime and BlueZ daemon are
+supplied separately by the host operating system.
+
 Flex and Bison generate the lexer and parser. Their licenses allow distributing
 the generated code under MLang's license. [GoogleTest](https://github.com/google/googletest)
 (BSD 3-Clause) is downloaded only to build the tests. Examples may download other

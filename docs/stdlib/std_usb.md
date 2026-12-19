@@ -7,8 +7,10 @@ The USB module provides direct binary access to USB devices through the libusb
 the library or USB bus is unavailable.
 
 - macOS: `brew install libusb`.
-- Linux: install the libusb 1.0 runtime and configure the appropriate device
-  permissions (for example udev rules).
+- Linux: install the libusb 1.0 runtime (Debian/Ubuntu: `sudo apt install
+  libusb-1.0-0`) and configure appropriate user permissions, such as a udev rule
+  for the specific USB vendor and product ID. The backend loads
+  `libusb-1.0.so.0` or `libusb-1.0.so` at runtime.
 - Windows: make the matching-architecture `libusb-1.0.dll` available in an
   executable or system DLL search directory and use a supported USB driver.
 
@@ -55,7 +57,10 @@ includes `configuration()`, `set_configuration(configuration)`,
 `claim_interface(interface_number)`, `release_interface(interface_number)`,
 `set_alternate_setting(interface_number, alternate)`, `clear_halt(endpoint)`,
 and `set_auto_detach(enabled)`. Automatic kernel-driver detachment is opt-in
-and available only on supported platforms.
+and available on Linux. For a device such as RTL-SDR that is claimed by a
+Linux kernel driver, explicitly enable `set_auto_detach(true)` before
+claiming the required interface when appropriate. libusb reattaches the driver
+when the interface is released.
 
 ## Binary transfers
 
@@ -78,8 +83,7 @@ the byte count or an error. Timeout 0 is unlimited; a finite timeout is useful
 for a realtime acquisition loop.
 
 Close connections and buffers after use. Closing a connection releases any
-interfaces that are still claimed. Calls
-on one handle should be serialized by the owner. Never copy a handle and close
+interfaces that are still claimed. Calls on one handle should be serialized by the owner. Never copy a handle and close
 it twice.
 
 The RTL-SDR RTL2832U/R820T receiver still requires its tuner-specific control and

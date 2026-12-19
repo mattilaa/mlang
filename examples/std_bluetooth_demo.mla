@@ -1,5 +1,5 @@
 /// \file std_bluetooth_demo.mla
-/// \brief Scan for nearby BLE peripherals on macOS.
+/// \brief Scan for nearby BLE peripherals using the platform BLE backend.
 mod std::bluetooth;
 use std::bluetooth::BluetoothCentral;
 

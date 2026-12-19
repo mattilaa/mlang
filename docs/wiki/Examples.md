@@ -318,7 +318,7 @@ for sequential output.
   the latest input peak;
   headphones are recommended to prevent microphone feedback.
 - `examples/std_usb_demo.mla` — enumerate USB devices through libusb.
-- `examples/std_bluetooth_demo.mla` — scan and list nearby BLE peripherals on macOS.
+- `examples/std_bluetooth_demo.mla` — scan and list nearby BLE peripherals on macOS or Linux.
 - `examples/std_midi_demo.mla` — list CoreMIDI or JACK MIDI ports, monitor a
   selected input without blocking, and send a configurable Note On/Off pair.
 - `examples/std_midi_patchbay_demo.mla` — create multiple MIDI ports inside one

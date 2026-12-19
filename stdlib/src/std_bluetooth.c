@@ -1,3 +1,7 @@
+#if defined(__linux__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "std_bytes_internal.h"
 
 #include <limits.h>
@@ -760,6 +764,10 @@ int64_t __mlang_std_bluetooth_dropped_notifications(int64_t handle)
     dispatch_sync(central.queue, ^{ dropped = central.dropped; });
     return dropped;
 }
+
+#elif defined(__linux__)
+
+#include "std_bluetooth_linux.inc"
 
 #else
 

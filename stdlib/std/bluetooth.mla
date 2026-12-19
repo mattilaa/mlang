@@ -63,7 +63,7 @@ impl BluetoothCentral {
         return __mlang_std_bluetooth_device_count(self.handle);
     }
 
-    /// @brief CoreBluetooth's peripheral UUID (rather than a Bluetooth MAC).
+    /// @brief Platform peripheral identifier (CoreBluetooth UUID or BlueZ address).
     /// Strings are borrowed until the next BLE string lookup on this thread.
     pub fn device_id(self: BluetoothCentral, index: i64) -> result<str8, str8> {
         return bluetooth_string_result(__mlang_std_bluetooth_device_string(self.handle, index, 0));
