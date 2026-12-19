@@ -1,0 +1,157 @@
+/// \file bluetooth.mla
+/// \brief Bluetooth Low Energy central discovery and GATT I/O (std::bluetooth).
+mod std::bluetooth::detail;
+use std::bluetooth::detail::*;
+mod std::bytes;
+use std::bytes::Bytes;
+mod std::strbuf;
+use std::strbuf::len;
+
+/// @brief Owned BLE central. Supports one connected peripheral at a time.
+pub struct BluetoothCentral {
+    var handle: i64;
+};
+
+/// @brief Metadata for a queued characteristic notification.
+/// The actual payload is delivered into the caller's Bytes buffer.
+pub struct BluetoothNotification {
+    var ready: bool;
+    var characteristic: i64;
+    var length: i64;
+};
+
+alias bluetooth_central = BluetoothCentral;
+alias bluetooth_notification = BluetoothNotification;
+
+pub fn bluetooth_backend_name() -> str8 {
+    return __mlang_std_bluetooth_backend_name();
+}
+
+pub fn bluetooth_last_error() -> str8 {
+    return __mlang_std_bluetooth_last_error();
+}
+
+fn bluetooth_status_result(status: i32) -> result<i32, str8> {
+    if status < 0 { return Err<i32, str8>(bluetooth_last_error()); }
+    return Ok<i32, str8>(status);
+}
+
+fn bluetooth_count_result(count: i64) -> result<i64, str8> {
+    if count < 0 { return Err<i64, str8>(bluetooth_last_error()); }
+    return Ok<i64, str8>(count);
+}
+
+fn bluetooth_string_result(value: str8) -> result<str8, str8> {
+    if len(bluetooth_last_error()) > 0 { return Err<str8, str8>(bluetooth_last_error()); }
+    return Ok<str8, str8>(value);
+}
+
+impl BluetoothCentral {
+    /// @brief Open the central and wait for the adapter to become ready.
+    pub fn open(timeout_ms: i64) -> result<BluetoothCentral, str8> {
+        let handle: i64 = __mlang_std_bluetooth_open(timeout_ms);
+        if handle == 0 { return Err<BluetoothCentral, str8>(bluetooth_last_error()); }
+        return Ok<BluetoothCentral, str8>(BluetoothCentral { handle: handle });
+    }
+
+    /// @brief Scan for the requested duration, replacing the device snapshot.
+    pub fn scan(self: BluetoothCentral, duration_ms: i64) -> result<i32, str8> {
+        return bluetooth_status_result(__mlang_std_bluetooth_scan(self.handle, duration_ms));
+    }
+
+    pub fn device_count(self: BluetoothCentral) -> i64 {
+        return __mlang_std_bluetooth_device_count(self.handle);
+    }
+
+    /// @brief CoreBluetooth's peripheral UUID (rather than a Bluetooth MAC).
+    /// Strings are borrowed until the next BLE string lookup on this thread.
+    pub fn device_id(self: BluetoothCentral, index: i64) -> result<str8, str8> {
+        return bluetooth_string_result(__mlang_std_bluetooth_device_string(self.handle, index, 0));
+    }
+
+    pub fn device_name(self: BluetoothCentral, index: i64) -> result<str8, str8> {
+        return bluetooth_string_result(__mlang_std_bluetooth_device_string(self.handle, index, 1));
+    }
+
+    pub fn device_rssi(self: BluetoothCentral, index: i64) -> result<i32, str8> {
+        let value: i32 = __mlang_std_bluetooth_device_rssi(self.handle, index);
+        if len(bluetooth_last_error()) > 0 { return Err<i32, str8>(bluetooth_last_error()); }
+        return Ok<i32, str8>(value);
+    }
+
+    /// @brief Connect to one scanned peripheral and discover all GATT characteristics.
+    pub fn connect(self: BluetoothCentral, index: i64, timeout_ms: i64) -> result<i32, str8> {
+        return bluetooth_status_result(__mlang_std_bluetooth_connect(self.handle, index, timeout_ms));
+    }
+
+    pub fn disconnect(self: BluetoothCentral, timeout_ms: i64) -> result<i32, str8> {
+        return bluetooth_status_result(__mlang_std_bluetooth_disconnect(self.handle, timeout_ms));
+    }
+
+    pub fn connected(self: BluetoothCentral) -> bool {
+        return __mlang_std_bluetooth_connected(self.handle) != 0;
+    }
+
+    pub fn characteristic_count(self: BluetoothCentral) -> i64 {
+        return __mlang_std_bluetooth_characteristic_count(self.handle);
+    }
+
+    pub fn service_uuid(self: BluetoothCentral, characteristic: i64) -> result<str8, str8> {
+        return bluetooth_string_result(__mlang_std_bluetooth_characteristic_string(self.handle,
+            characteristic, 0));
+    }
+
+    pub fn characteristic_uuid(self: BluetoothCentral, characteristic: i64) -> result<str8, str8> {
+        return bluetooth_string_result(__mlang_std_bluetooth_characteristic_string(self.handle,
+            characteristic, 1));
+    }
+
+    /// @brief Standard GATT characteristic property bitmask.
+    pub fn characteristic_properties(self: BluetoothCentral,
+                                     characteristic: i64) -> result<i64, str8> {
+        return bluetooth_count_result(__mlang_std_bluetooth_characteristic_properties(self.handle,
+            characteristic));
+    }
+
+    /// @brief Read the characteristic's current value into a reusable binary buffer.
+    pub fn read(self: BluetoothCentral, characteristic: i64, buffer: Bytes,
+                timeout_ms: i64) -> result<i64, str8> {
+        return bluetooth_count_result(__mlang_std_bluetooth_read(self.handle, characteristic,
+            buffer.handle, timeout_ms));
+    }
+
+    /// @brief Write with or without a GATT response, according to characteristic properties.
+    pub fn write(self: BluetoothCentral, characteristic: i64, buffer: Bytes,
+                 with_response: bool, timeout_ms: i64) -> result<i64, str8> {
+        var flag: i32 = 0;
+        if with_response { flag = 1; }
+        return bluetooth_count_result(__mlang_std_bluetooth_write(self.handle, characteristic,
+            buffer.handle, flag, timeout_ms));
+    }
+
+    /// @brief Subscribe to notifications or indications, or unsubscribe when disabled.
+    pub fn subscribe(self: BluetoothCentral, characteristic: i64, enabled: bool,
+                     timeout_ms: i64) -> result<i32, str8> {
+        var flag: i32 = 0;
+        if enabled { flag = 1; }
+        return bluetooth_status_result(__mlang_std_bluetooth_subscribe(self.handle, characteristic,
+            flag, timeout_ms));
+    }
+
+    /// @brief Nonblocking FIFO poll. Inspect ready before using the payload.
+    pub fn poll(self: BluetoothCentral, buffer: Bytes) -> result<BluetoothNotification, str8> {
+        let index: i64 = __mlang_std_bluetooth_poll(self.handle, buffer.handle);
+        if index < -1 { return Err<BluetoothNotification, str8>(bluetooth_last_error()); }
+        return Ok<BluetoothNotification, str8>(BluetoothNotification {
+            ready: index >= 0, characteristic: index, length: buffer.len()
+        });
+    }
+
+    pub fn dropped_notifications(self: BluetoothCentral) -> i64 {
+        return __mlang_std_bluetooth_dropped_notifications(self.handle);
+    }
+
+    pub fn close(self: BluetoothCentral) -> i32 {
+        return __mlang_std_bluetooth_close(self.handle);
+    }
+}

@@ -81,6 +81,8 @@
 - [[std::multiarray|Stdlib-Multiarray]]
 - [[std::mutmultiarray|Stdlib-Mutmultiarray]]
 - [[std::net|Stdlib-Net]]
+- [[std::usb|Stdlib-Usb]]
+- [[std::bluetooth|Stdlib-Bluetooth]]
 - [[std::platform|Stdlib-Platform]]
 - [[std::printf|Stdlib-Printf]]
 - [[std::print|Stdlib-Print]]

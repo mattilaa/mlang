@@ -1,0 +1,115 @@
+mod std::usb;
+mod std::bluetooth;
+mod std::bytes;
+mod std::strbuf;
+mod std::testing;
+
+use std::usb::UsbDeviceList;
+use std::usb::UsbDeviceInfo;
+use std::usb::UsbDevice;
+use std::usb::UsbTransfer;
+use std::bluetooth::BluetoothCentral;
+use std::bluetooth::BluetoothNotification;
+use std::bytes::Bytes;
+use std::strbuf::len;
+use std::testing::verify;
+
+#[test]
+fn test_usb_enumeration() {
+    verify(len(std::usb::usb_backend_name()) > 0);
+    let scanned: result<UsbDeviceList, str8> = UsbDeviceList::scan();
+    // The optional libusb runtime or access to the host bus may be unavailable.
+    if scanned.is_err() {
+        verify(len(std::usb::usb_last_error()) > 0);
+        return;
+    }
+    let devices: UsbDeviceList = scanned.unwrap();
+    verify(devices.count() >= 0);
+    let invalid_info: result<UsbDeviceInfo, str8> = devices.info(-1);
+    let invalid_open: result<UsbDevice, str8> = devices.open(devices.count());
+    verify(invalid_info.is_err());
+    verify(invalid_open.is_err());
+    if devices.count() > 0 {
+        let info: result<UsbDeviceInfo, str8> = devices.info(0);
+        verify(info.is_ok());
+        let device: UsbDeviceInfo = info.unwrap();
+        verify(device.vendor_id >= 0 && device.vendor_id <= 65535);
+        verify(device.product_id >= 0 && device.product_id <= 65535);
+    }
+    verify(devices.close() == 0);
+}
+
+#[test]
+fn test_usb_invalid_connection() {
+    let device: UsbDevice = UsbDevice { handle: 0 };
+    let created: result<Bytes, str8> = Bytes::new(8);
+    verify(created.is_ok());
+    let buffer: Bytes = created.unwrap();
+    verify(buffer.append_byte(0) == 0);
+    verify(buffer.append_byte(255) == 0);
+    let read: result<UsbTransfer, str8> = device.bulk_read(129, buffer, 8, 10);
+    let write: result<UsbTransfer, str8> = device.bulk_write(1, buffer, 10);
+    let irq_read: result<UsbTransfer, str8> = device.interrupt_read(129, buffer, 8, 10);
+    let irq_write: result<UsbTransfer, str8> = device.interrupt_write(1, buffer, 10);
+    let control_read: result<i64, str8> = device.control_read(128, 6, 256, 0, buffer, 8, 10);
+    let control_write: result<i64, str8> = device.control_write(0, 9, 1, 0, buffer, 10);
+    let serial: result<str8, str8> = device.serial_number();
+    let claim: result<i32, str8> = device.claim_interface(0);
+    let release: result<i32, str8> = device.release_interface(0);
+    verify(read.is_err());
+    verify(write.is_err());
+    verify(irq_read.is_err());
+    verify(irq_write.is_err());
+    verify(control_read.is_err());
+    verify(control_write.is_err());
+    verify(serial.is_err());
+    verify(claim.is_err());
+    verify(release.is_err());
+    verify(device.close() < 0);
+    verify(buffer.len() == 2);
+    verify(buffer.get(0) == 0);
+    verify(buffer.get(1) == 255);
+    verify(buffer.close() == 0);
+}
+
+#[test]
+fn test_bluetooth_invalid_handles_without_hardware() {
+    verify(len(std::bluetooth::bluetooth_backend_name()) > 0);
+    // Invalid timeout must fail without initializing the adapter.
+    let opened: result<BluetoothCentral, str8> = BluetoothCentral::open(0);
+    verify(opened.is_err());
+    verify(len(std::bluetooth::bluetooth_last_error()) > 0);
+    let central: BluetoothCentral = BluetoothCentral { handle: 0 };
+    let created: result<Bytes, str8> = Bytes::new(16);
+    verify(created.is_ok());
+    let buffer: Bytes = created.unwrap();
+    let scan: result<i32, str8> = central.scan(100);
+    let device_id: result<str8, str8> = central.device_id(0);
+    let name: result<str8, str8> = central.device_name(0);
+    let rssi: result<i32, str8> = central.device_rssi(0);
+    let connection: result<i32, str8> = central.connect(0, 100);
+    let service: result<str8, str8> = central.service_uuid(0);
+    let characteristic: result<str8, str8> = central.characteristic_uuid(0);
+    let properties: result<i64, str8> = central.characteristic_properties(0);
+    let read: result<i64, str8> = central.read(0, buffer, 100);
+    let write: result<i64, str8> = central.write(0, buffer, true, 100);
+    let subscribe: result<i32, str8> = central.subscribe(0, true, 100);
+    let poll: result<BluetoothNotification, str8> = central.poll(buffer);
+    let disconnected: result<i32, str8> = central.disconnect(100);
+    verify(scan.is_err());
+    verify(device_id.is_err());
+    verify(name.is_err());
+    verify(rssi.is_err());
+    verify(connection.is_err());
+    verify(!central.connected());
+    verify(service.is_err());
+    verify(characteristic.is_err());
+    verify(properties.is_err());
+    verify(read.is_err());
+    verify(write.is_err());
+    verify(subscribe.is_err());
+    verify(poll.is_err());
+    verify(disconnected.is_err());
+    verify(central.close() < 0);
+    verify(buffer.close() == 0);
+}

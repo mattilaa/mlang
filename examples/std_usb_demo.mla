@@ -1,0 +1,30 @@
+/// \file std_usb_demo.mla
+/// \brief Enumerate USB devices without opening or claiming them.
+mod std::usb;
+use std::usb::UsbDeviceList;
+use std::usb::UsbDeviceInfo;
+
+fn main() -> i32 {
+    let scanned: result<UsbDeviceList, str8> = UsbDeviceList::scan();
+    if scanned.is_err() {
+        println!("USB scan failed: {}", scanned.unwrap_err());
+        return 1;
+    }
+    let devices: UsbDeviceList = scanned.unwrap();
+    println!("USB devices: {}", devices.count());
+    var index: i64 = 0;
+    while index < devices.count() {
+        let info: result<UsbDeviceInfo, str8> = devices.info(index);
+        if info.is_ok() {
+            let device: UsbDeviceInfo = info.unwrap();
+            println!("{}: VID={} PID={} bus={} address={} class={} speed={}",
+                index, device.vendor_id, device.product_id, device.bus_number,
+                device.address, device.device_class, device.speed);
+        } else {
+            println!("{}: {}", index, info.unwrap_err());
+        }
+        index += 1;
+    }
+    devices.close();
+    return 0;
+}

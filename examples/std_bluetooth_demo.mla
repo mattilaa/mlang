@@ -1,0 +1,32 @@
+/// \file std_bluetooth_demo.mla
+/// \brief Scan for nearby BLE peripherals on macOS.
+mod std::bluetooth;
+use std::bluetooth::BluetoothCentral;
+
+fn main() -> i32 {
+    let opened: result<BluetoothCentral, str8> = BluetoothCentral::open(5000);
+    if opened.is_err() {
+        println!("Bluetooth unavailable: {}", opened.unwrap_err());
+        return 1;
+    }
+    let central: BluetoothCentral = opened.unwrap();
+    let scanned: result<i32, str8> = central.scan(5000);
+    if scanned.is_err() {
+        println!("BLE scan failed: {}", scanned.unwrap_err());
+        central.close();
+        return 1;
+    }
+    println!("BLE peripherals: {}", central.device_count());
+    var index: i64 = 0;
+    while index < central.device_count() {
+        let identifier: result<str8, str8> = central.device_id(index);
+        if identifier.is_ok() { println!("{}: {}", index, identifier.unwrap()); }
+        let name: result<str8, str8> = central.device_name(index);
+        if name.is_ok() { println!("    name: {}", name.unwrap()); }
+        let rssi: result<i32, str8> = central.device_rssi(index);
+        if rssi.is_ok() { println!("    RSSI: {}", rssi.unwrap()); }
+        index += 1;
+    }
+    central.close();
+    return 0;
+}

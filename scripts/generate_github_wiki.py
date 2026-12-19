@@ -80,6 +80,8 @@ STDLIB_MODULE_DOCS: list[tuple[str, str]] = [
     ("std::multiarray", "std_multiarray.md"),
     ("std::mutmultiarray", "std_mutmultiarray.md"),
     ("std::net", "std_net.md"),
+    ("std::usb", "std_usb.md"),
+    ("std::bluetooth", "std_bluetooth.md"),
     ("std::platform", "std_platform.md"),
     ("std::printf", "std_printf.md"),
     ("std::print", "std_print.md"),

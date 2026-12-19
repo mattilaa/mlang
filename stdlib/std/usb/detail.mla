@@ -1,0 +1,25 @@
+/// \file detail.mla
+/// \brief Native bindings for std::usb.
+
+extern pub fn __mlang_std_usb_backend_name() -> str8;
+extern pub fn __mlang_std_usb_last_error() -> str8;
+extern pub fn __mlang_std_usb_last_status() -> i32;
+extern pub fn __mlang_std_usb_scan() -> i64;
+extern pub fn __mlang_std_usb_device_count(handle: i64) -> i64;
+extern pub fn __mlang_std_usb_device_field(handle: i64, index: i64, selector: i32) -> i32;
+extern pub fn __mlang_std_usb_list_close(handle: i64) -> i32;
+extern pub fn __mlang_std_usb_open(handle: i64, index: i64) -> i64;
+extern pub fn __mlang_std_usb_close(handle: i64) -> i32;
+extern pub fn __mlang_std_usb_string(handle: i64, selector: i32) -> str8;
+extern pub fn __mlang_std_usb_configuration(handle: i64) -> i32;
+extern pub fn __mlang_std_usb_set_configuration(handle: i64, config: i32) -> i32;
+extern pub fn __mlang_std_usb_interface(handle: i64, interface_number: i32,
+                                       action: i32, alternate: i32) -> i32;
+extern pub fn __mlang_std_usb_auto_detach(handle: i64, enabled: i32) -> i32;
+extern pub fn __mlang_std_usb_clear_halt(handle: i64, endpoint: i32) -> i32;
+extern pub fn __mlang_std_usb_transfer(handle: i64, endpoint: i32, buffer: i64,
+                                      length: i64, timeout: i64,
+                                      input: i32, interrupt: i32) -> i64;
+extern pub fn __mlang_std_usb_control(handle: i64, request_type: i32, request: i32,
+                                     value: i32, index: i32, buffer: i64, length: i64,
+                                     timeout: i64, input: i32) -> i64;

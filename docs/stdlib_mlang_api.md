@@ -50,6 +50,8 @@ mod std::matrix;
 mod std::multiarray;
 mod std::mutmultiarray;
 mod std::net;
+mod std::usb;
+mod std::bluetooth;
 mod std::platform;
 mod std::printf;
 mod std::process;
@@ -113,6 +115,8 @@ The source-of-truth implementation files are:
 - `stdlib/std/multiarray.mla`
 - `stdlib/std/mutmultiarray.mla`
 - `stdlib/std/net.mla`
+- `stdlib/std/usb.mla`
+- `stdlib/std/bluetooth.mla`
 - `stdlib/std/platform.mla`
 - `stdlib/std/printf.mla`
 - `stdlib/std/process.mla`
@@ -199,6 +203,8 @@ The source-of-truth implementation files are:
 - [std::ipc](stdlib/std_ipc.md)
 - [std::log](stdlib/std_log.md)
 - [std::net](stdlib/std_net.md)
+- [std::usb](stdlib/std_usb.md)
+- [std::bluetooth](stdlib/std_bluetooth.md)
 - [std::printf](stdlib/std_printf.md)
 - [std::process](stdlib/std_process.md)
 - [std::protocol](stdlib/std_protocol.md)

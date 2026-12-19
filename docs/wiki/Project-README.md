@@ -2145,6 +2145,11 @@ Filesystem API ([`std::fs::File`](Stdlib-Fs), [`std::fs::BufReader`](Stdlib-Fs))
 TCP networking API ([`std::net::TcpListener`](Stdlib-Net), [`std::net::TcpStream`](Stdlib-Net),
 non-blocking mode, read/write timeouts) example:
 `examples/std_net_demo.mla`.
+USB device discovery and binary control, bulk and interrupt transfers are available
+through [`std::usb`](Stdlib-Usb) using the libusb runtime.
+Bluetooth Low Energy scanning and GATT read/write/notifications are available
+through [`std::bluetooth`](Stdlib-Bluetooth) on macOS with CoreBluetooth.
+See `examples/std_usb_demo.mla` and `examples/std_bluetooth_demo.mla`.
 Random API ([`std::rand`](Stdlib-Rand) seed/range helpers) example:
 `examples/std_rand_demo.mla`.
 FFT API ([`dsp::fft`](DSP-FFT) forward/inverse on split real/imag arrays) example:

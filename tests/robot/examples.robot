@@ -34,6 +34,8 @@ ${MLANG}           ${EXECDIR}/build/mlang
 ...    examples/std_thread_demo.mla
 ...    examples/std_fs_demo.mla
 ...    examples/std_net_demo.mla
+...    examples/std_usb_demo.mla
+...    examples/std_bluetooth_demo.mla
 ...    examples/std_json_demo.mla
 ...    examples/std_process_demo.mla
 ...    examples/std_time_demo.mla

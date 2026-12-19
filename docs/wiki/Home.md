@@ -221,6 +221,8 @@ Use this section as a map into the existing documentation.
   - regex
   - process execution
   - networking
+  - USB device connectivity ([`std::usb`](Stdlib-Usb))
+  - Bluetooth Low Energy ([`std::bluetooth`](Stdlib-Bluetooth))
   - threading and synchronization
   - terminal truecolor image rendering ([`std::image`](Stdlib-Image))
   - CoreMIDI/JACK MIDI input and output ([`std::midi`](Stdlib-Midi))

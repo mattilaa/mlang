@@ -484,6 +484,8 @@ add_library(mlang_std STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_ipc.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_audio.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_midi.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_usb.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_bluetooth.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_net.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_ssl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_ascii.c
@@ -517,6 +519,11 @@ if(APPLE)
     set_source_files_properties(stdlib/src/std_audio.c PROPERTIES
         LANGUAGE OBJC
         COMPILE_OPTIONS "-fblocks")
+    set_source_files_properties(stdlib/src/std_bluetooth.c PROPERTIES
+        LANGUAGE OBJC
+        COMPILE_OPTIONS "-fobjc-arc;-fblocks")
+    find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
+    find_library(COREBLUETOOTH_FRAMEWORK CoreBluetooth REQUIRED)
     find_library(COREFOUNDATION_FRAMEWORK CoreFoundation)
     find_library(COREGRAPHICS_FRAMEWORK CoreGraphics)
     find_library(IMAGEIO_FRAMEWORK ImageIO)
@@ -534,6 +541,8 @@ if(APPLE)
         ${AUDIOUNIT_FRAMEWORK}
         ${AVFOUNDATION_FRAMEWORK}
         ${COREMIDI_FRAMEWORK}
+        ${FOUNDATION_FRAMEWORK}
+        ${COREBLUETOOTH_FRAMEWORK}
     )
 endif()
 
@@ -574,6 +583,8 @@ add_custom_command(
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreAudio>
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:AudioToolbox>
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreMIDI>
+            $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:Foundation>
+            $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreBluetooth>
     COMMAND ${CMAKE_COMMAND} -E touch ${MLANG_FORMAT_STAMP}
     DEPENDS mlang mlang_std ${MLANG_FORMAT_SOURCE}
             ${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt
@@ -628,6 +639,8 @@ add_custom_command(
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreAudio>
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:AudioToolbox>
             $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreMIDI>
+            $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:Foundation>
+            $<$<BOOL:${APPLE}>:-framework> $<$<BOOL:${APPLE}>:CoreBluetooth>
     COMMAND ${CMAKE_COMMAND} -E touch ${MLANGD_MLA_STAMP}
     DEPENDS mlang mlang_std ${MLANGD_MLA_SOURCE}
             ${MLANGD_MLA_FORMAT_CONFIG_SOURCE}

@@ -726,6 +726,8 @@ static void append_stdlib_link_args(
     append_framework_link_args(linkArgs, "AudioUnit");
     append_framework_link_args(linkArgs, "AVFoundation");
     append_framework_link_args(linkArgs, "CoreMIDI");
+    append_framework_link_args(linkArgs, "Foundation");
+    append_framework_link_args(linkArgs, "CoreBluetooth");
 #endif
 }
 

@@ -1,3 +1,5 @@
+#include "std_bytes_internal.h"
+
 #include <stdint.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -274,4 +276,19 @@ char* __mlang_std_bytes_to_hex(int64_t handle)
     }
     out[out_len] = '\0';
     return out;
+}
+
+unsigned char* __mlang_std_bytes_data(int64_t handle)
+{
+    mlang_bytes_t* b = (mlang_bytes_t*)(intptr_t)handle;
+    return b ? b->data : NULL;
+}
+
+int32_t __mlang_std_bytes_set_len(int64_t handle, int64_t length)
+{
+    mlang_bytes_t* b = (mlang_bytes_t*)(intptr_t)handle;
+    if(!b || length < 0 || (uint64_t)length > b->cap)
+        return -1;
+    b->len = (size_t)length;
+    return 0;
 }

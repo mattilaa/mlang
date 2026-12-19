@@ -1,0 +1,205 @@
+/// \file usb.mla
+/// \brief USB discovery and synchronous device I/O (std::usb).
+mod std::usb::detail;
+use std::usb::detail::*;
+mod std::bytes;
+use std::bytes::Bytes;
+
+/// @brief Owned snapshot of the currently enumerated USB devices.
+pub struct UsbDeviceList {
+    var handle: i64;
+};
+
+/// @brief USB descriptor metadata. Bus/address are valid for this enumeration.
+pub struct UsbDeviceInfo {
+    var vendor_id: i32;
+    var product_id: i32;
+    var bus_number: i32;
+    var address: i32;
+    var device_class: i32;
+    var speed: i32;
+};
+
+/// @brief Owned open USB connection.
+pub struct UsbDevice {
+    var handle: i64;
+};
+
+/// @brief Endpoint transfer outcome, including partial I/O on timeout.
+pub struct UsbTransfer {
+    var transferred: i64;
+    var timed_out: bool;
+};
+
+alias usb_device_list = UsbDeviceList;
+alias usb_device_info = UsbDeviceInfo;
+alias usb_device = UsbDevice;
+alias usb_transfer = UsbTransfer;
+
+pub fn usb_backend_name() -> str8 {
+    return __mlang_std_usb_backend_name();
+}
+
+pub fn usb_last_error() -> str8 {
+    return __mlang_std_usb_last_error();
+}
+
+fn usb_status_result(status: i32) -> result<i32, str8> {
+    if status < 0 { return Err<i32, str8>(usb_last_error()); }
+    return Ok<i32, str8>(status);
+}
+
+fn usb_transfer_result(transferred: i64) -> result<UsbTransfer, str8> {
+    if transferred < 0 { return Err<UsbTransfer, str8>(usb_last_error()); }
+    return Ok<UsbTransfer, str8>(UsbTransfer {
+        transferred: transferred,
+        timed_out: __mlang_std_usb_last_status() == -7
+    });
+}
+
+fn usb_count_result(count: i64) -> result<i64, str8> {
+    if count < 0 { return Err<i64, str8>(usb_last_error()); }
+    return Ok<i64, str8>(count);
+}
+
+fn usb_string_result(value: str8) -> result<str8, str8> {
+    if __mlang_std_usb_last_status() < 0 { return Err<str8, str8>(usb_last_error()); }
+    return Ok<str8, str8>(value);
+}
+
+impl UsbDeviceList {
+    /// @brief Enumerate a stable snapshot. Close it when finished.
+    pub fn scan() -> result<UsbDeviceList, str8> {
+        let handle: i64 = __mlang_std_usb_scan();
+        if handle == 0 { return Err<UsbDeviceList, str8>(usb_last_error()); }
+        return Ok<UsbDeviceList, str8>(UsbDeviceList { handle: handle });
+    }
+
+    pub fn count(self: UsbDeviceList) -> i64 {
+        return __mlang_std_usb_device_count(self.handle);
+    }
+
+    /// @brief Return metadata without opening the USB device.
+    pub fn info(self: UsbDeviceList, index: i64) -> result<UsbDeviceInfo, str8> {
+        let vendor: i32 = __mlang_std_usb_device_field(self.handle, index, 0);
+        if vendor < 0 { return Err<UsbDeviceInfo, str8>(usb_last_error()); }
+        let product: i32 = __mlang_std_usb_device_field(self.handle, index, 1);
+        let bus: i32 = __mlang_std_usb_device_field(self.handle, index, 2);
+        let address: i32 = __mlang_std_usb_device_field(self.handle, index, 3);
+        let device_class: i32 = __mlang_std_usb_device_field(self.handle, index, 4);
+        let speed: i32 = __mlang_std_usb_device_field(self.handle, index, 5);
+        if product < 0 || bus < 0 || address < 0 || device_class < 0 || speed < 0 {
+            return Err<UsbDeviceInfo, str8>("USB descriptor fields unavailable");
+        }
+        return Ok<UsbDeviceInfo, str8>(UsbDeviceInfo {
+            vendor_id: vendor, product_id: product, bus_number: bus,
+            address: address, device_class: device_class, speed: speed
+        });
+    }
+
+    /// @brief Open the exact device in this snapshot.
+    /// The connection owns its lifetime independently of the snapshot.
+    pub fn open(self: UsbDeviceList, index: i64) -> result<UsbDevice, str8> {
+        let handle: i64 = __mlang_std_usb_open(self.handle, index);
+        if handle == 0 { return Err<UsbDevice, str8>(usb_last_error()); }
+        return Ok<UsbDevice, str8>(UsbDevice { handle: handle });
+    }
+
+    pub fn close(self: UsbDeviceList) -> i32 {
+        return __mlang_std_usb_list_close(self.handle);
+    }
+}
+
+impl UsbDevice {
+    /// @brief USB string descriptors. Returned strings are borrowed until the
+    /// next string descriptor lookup on this thread. Missing descriptors are empty.
+    pub fn manufacturer(self: UsbDevice) -> result<str8, str8> {
+        return usb_string_result(__mlang_std_usb_string(self.handle, 0));
+    }
+
+    pub fn product_name(self: UsbDevice) -> result<str8, str8> {
+        return usb_string_result(__mlang_std_usb_string(self.handle, 1));
+    }
+
+    pub fn serial_number(self: UsbDevice) -> result<str8, str8> {
+        return usb_string_result(__mlang_std_usb_string(self.handle, 2));
+    }
+
+    pub fn configuration(self: UsbDevice) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_configuration(self.handle));
+    }
+
+    pub fn set_configuration(self: UsbDevice, configuration: i32) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_set_configuration(self.handle, configuration));
+    }
+
+    pub fn claim_interface(self: UsbDevice, interface_number: i32) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_interface(self.handle, interface_number, 0, 0));
+    }
+
+    pub fn release_interface(self: UsbDevice, interface_number: i32) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_interface(self.handle, interface_number, 1, 0));
+    }
+
+    pub fn set_alternate_setting(self: UsbDevice, interface_number: i32,
+                                 alternate: i32) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_interface(self.handle, interface_number, 2, alternate));
+    }
+
+    /// @brief Enable automatic kernel driver detach on platforms that support it.
+    pub fn set_auto_detach(self: UsbDevice, enabled: bool) -> result<i32, str8> {
+        var flag: i32 = 0;
+        if enabled { flag = 1; }
+        return usb_status_result(__mlang_std_usb_auto_detach(self.handle, flag));
+    }
+
+    pub fn clear_halt(self: UsbDevice, endpoint: i32) -> result<i32, str8> {
+        return usb_status_result(__mlang_std_usb_clear_halt(self.handle, endpoint));
+    }
+
+    /// @brief Read into a reusable binary buffer, replacing its contents.
+    /// Endpoints must include the USB IN direction bit. Timeout 0 waits indefinitely.
+    pub fn bulk_read(self: UsbDevice, endpoint: i32, buffer: Bytes,
+                     max_bytes: i64, timeout_ms: i64) -> result<UsbTransfer, str8> {
+        return usb_transfer_result(__mlang_std_usb_transfer(self.handle, endpoint, buffer.handle,
+            max_bytes, timeout_ms, 1, 0));
+    }
+
+    /// @brief Write the buffer to an OUT endpoint.
+    pub fn bulk_write(self: UsbDevice, endpoint: i32, buffer: Bytes,
+                      timeout_ms: i64) -> result<UsbTransfer, str8> {
+        return usb_transfer_result(__mlang_std_usb_transfer(self.handle, endpoint, buffer.handle,
+            buffer.len(), timeout_ms, 0, 0));
+    }
+
+    pub fn interrupt_read(self: UsbDevice, endpoint: i32, buffer: Bytes,
+                          max_bytes: i64, timeout_ms: i64) -> result<UsbTransfer, str8> {
+        return usb_transfer_result(__mlang_std_usb_transfer(self.handle, endpoint, buffer.handle,
+            max_bytes, timeout_ms, 1, 1));
+    }
+
+    pub fn interrupt_write(self: UsbDevice, endpoint: i32, buffer: Bytes,
+                           timeout_ms: i64) -> result<UsbTransfer, str8> {
+        return usb_transfer_result(__mlang_std_usb_transfer(self.handle, endpoint, buffer.handle,
+            buffer.len(), timeout_ms, 0, 1));
+    }
+
+    /// @brief Issue a control IN request and replace the buffer with returned bytes.
+    pub fn control_read(self: UsbDevice, request_type: i32, request: i32, value: i32,
+                        index: i32, buffer: Bytes, max_bytes: i64,
+                        timeout_ms: i64) -> result<i64, str8> {
+        return usb_count_result(__mlang_std_usb_control(self.handle, request_type, request, value,
+            index, buffer.handle, max_bytes, timeout_ms, 1));
+    }
+
+    /// @brief Issue a control OUT request, including requests with an empty payload.
+    pub fn control_write(self: UsbDevice, request_type: i32, request: i32, value: i32,
+                         index: i32, buffer: Bytes, timeout_ms: i64) -> result<i64, str8> {
+        return usb_count_result(__mlang_std_usb_control(self.handle, request_type, request, value,
+            index, buffer.handle, buffer.len(), timeout_ms, 0));
+    }
+
+    pub fn close(self: UsbDevice) -> i32 {
+        return __mlang_std_usb_close(self.handle);
+    }
+}

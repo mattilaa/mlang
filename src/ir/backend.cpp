@@ -378,8 +378,7 @@ bool Backend::linkExecutable(
     {
         // A command-line executable has no .app bundle, but macOS still
         // consults an embedded __info_plist when TCC authorizes microphone
-        // capture. Without this usage description, CoreAudio may start an
-        // input queue successfully while delivering all-zero buffers.
+        // capture or Bluetooth access.
         infoPlistPath = objectFile + ".mlang-info.plist";
         std::ofstream
             infoPlist(infoPlistPath, std::ios::binary | std::ios::trunc);
@@ -395,6 +394,8 @@ bool Backend::linkExecutable(
 <plist version="1.0"><dict>
 <key>NSMicrophoneUsageDescription</key>
 <string>This command-line program uses the microphone when its audio features are enabled.</string>
+<key>NSBluetoothAlwaysUsageDescription</key>
+<string>This command-line program uses Bluetooth to communicate with nearby peripherals when its Bluetooth features are enabled.</string>
 </dict></plist>
 )";
         if(!infoPlist)
