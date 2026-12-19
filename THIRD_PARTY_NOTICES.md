@@ -18,6 +18,17 @@ OpenSSL (Apache 2.0), Z3 (MIT), and zstd (BSD 3-Clause) are loaded from the
 user's system and are not part of MLang's own packages. A package that bundles
 them must include their licenses.
 
+The `std::usb` module uses [libusb 1.0](https://libusb.info/), licensed under
+LGPL-2.1-or-later. See [the LGPL 2.1 license text](licenses/libusb-LGPL-2.1.txt)
+and [the libusb source and releases](https://github.com/libusb/libusb/releases).
+The MIT-licensed MLang adapter loads a separately installed libusb shared
+library at runtime. Users can replace it with an interface-compatible version.
+
+Redistributors who bundle a libusb binary must supply its applicable license
+and notices and make the matching corresponding library source available under
+the LGPL. Preserve the user's ability to substitute a compatible modified
+library, in accordance with LGPL 2.1 section 6.
+
 Flex and Bison generate the lexer and parser. Their licenses allow distributing
 the generated code under MLang's license. [GoogleTest](https://github.com/google/googletest)
 (BSD 3-Clause) is downloaded only to build the tests. Examples may download other
