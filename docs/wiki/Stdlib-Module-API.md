@@ -59,6 +59,7 @@ mod std::platform;
 mod std::printf;
 mod std::process;
 mod std::protocol;
+mod std::radio;
 mod std::rand;
 mod std::regex;
 mod std::ringbuffer;
@@ -124,6 +125,7 @@ The source-of-truth implementation files are:
 - `stdlib/std/printf.mla`
 - `stdlib/std/process.mla`
 - `stdlib/std/protocol.mla`
+- `stdlib/std/radio.mla`
 - `stdlib/std/rand.mla`
 - `stdlib/std/regex.mla`
 - `stdlib/std/ringbuffer.mla`
@@ -142,13 +144,14 @@ The source-of-truth implementation files are:
 - `stdlib/std/unordered.mla`
 - `stdlib/std/vec.mla`
 
-## Math, Audio, and MIDI
+## Math, Audio, Radio, and MIDI
 
 - [std::audio](Stdlib-Audio)
 - [std::midi](Stdlib-Midi)
 - [std::algorithm::numeric](Stdlib-Algorithm-Numeric)
 - [std::math](Stdlib-Math)
 - [std::numbers](Stdlib-Numbers)
+- [std::radio](Stdlib-Radio)
 - [std::rand](Stdlib-Rand)
 - [std::ringbuffer](https://github.com/mattilaa/mlang/blob/main/docs/stdlib/std_ringbuffer.md)
 - [std::simd](Stdlib-Simd)

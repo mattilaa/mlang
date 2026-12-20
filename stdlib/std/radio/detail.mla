@@ -1,0 +1,16 @@
+/// \file detail.mla
+/// \brief Internal allocation helpers for std::radio.
+extern fn __mlang_std_radio_alloc_f32(count: i64) -> ptr<f32>;
+extern fn __mlang_std_radio_release_f32(buffer: ptr<f32>) -> void;
+
+pub fn alloc_f32(count: i64) -> ptr<f32> {
+    return __mlang_std_radio_alloc_f32(count);
+}
+
+pub fn release_f32(buffer: ptr<f32>) -> void {
+    unsafe { __mlang_std_radio_release_f32(buffer); }
+}
+
+pub fn is_null_f32(buffer: ptr<f32>) -> bool {
+    unsafe { return ptr_address(buffer) == 0u64; }
+}

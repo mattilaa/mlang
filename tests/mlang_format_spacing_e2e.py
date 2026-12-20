@@ -37,6 +37,9 @@ def main() -> int:
             "fn    main() -> i32 {\n"
             "    let sum: i64 = sum_range(0, 10);  // 45\n"
             "    let fact: i32 = factorial(5);      // 120\n"
+            "    let signal: f64 = 9.0e-15+1.25E+2;\n"
+            "    let name1e: i32 = 4;\n"
+            "    let difference: i32 = name1e-3;\n"
             "    return 0;\n"
             "}\n"
         )
@@ -83,6 +86,13 @@ def main() -> int:
         )
         assert "let fact: i32 = factorial(5);" in out, (
             "expected factorial assignment spacing normalization"
+        )
+
+        assert "let signal: f64 = 9.0e-15 + 1.25E+2;" in out, (
+            "expected exponent signs to remain part of scientific literals"
+        )
+        assert "let difference: i32 = name1e - 3;" in out, (
+            "expected subtraction after an identifier to retain operator spacing"
         )
 
         (root / ".mlang-format").write_text(

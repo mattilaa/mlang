@@ -25,3 +25,8 @@ eprintln(format!("error: {}", message));
 
 Unlike C++23 `std::print`, these functions receive a preformatted string.
 Use Mlang's `format!` expression for substitutions and format specifications.
+
+Floating-point formatting supports fixed precision (`{:.2}` or `{:.2f}`),
+scientific notation (`{:.3e}`), significant digits (`{:.4g}`), field widths
+(`{:10.2f}`), and named runtime precision (`{:.digits$}`). These specifications
+also work directly in `println!`, `print!`, `eprintln!`, and `eprint!`.

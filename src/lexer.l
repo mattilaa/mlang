@@ -294,6 +294,9 @@ static int mla_lex_peek_branch_declaration()
 %x COMMENT
 %x STRING_
 
+EXPONENT [eE][+-]?[0-9]+
+REAL ([0-9]+\.[0-9]+({EXPONENT})?|([0-9]+(\.[0-9]*)?|\.[0-9]+){EXPONENT})
+
 %%
 [ \t\n]+        { /* Ignore whitespace */ }
 (\302\240)+     { /* Ignore UTF-8 non-breaking spaces (U+00A0) */ }
@@ -564,8 +567,8 @@ static int mla_lex_peek_branch_declaration()
 [0-9]+_[a-zA-Z0-9_]+ {
                   yylval.ast = mla_lex_user_integer(yytext, 10); return USER_DEFINED_LITERAL;
                 }
-[0-9]+\.[0-9]+f { yylval.fval = atof(yytext); return FLOAT_LITERAL; }
-[0-9]+\.[0-9]+  { yylval.dval = atof(yytext); return DOUBLE_LITERAL; }
+{REAL}f { yylval.fval = strtof(yytext, nullptr); return FLOAT_LITERAL; }
+{REAL}  { yylval.dval = strtod(yytext, nullptr); return DOUBLE_LITERAL; }
 0[bB][01]+(i|u)(8|16|32|64) {
                   // Typed binary literal, e.g. 0b1010i64
                   const char* suffix = yytext + 2;

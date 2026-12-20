@@ -389,6 +389,16 @@ Available primitive floating-point types:
 - `f32`
 - `f64`
 
+Decimal literals use `f64` by default, while the `f` suffix selects `f32`.
+Scientific notation is supported with either `e` or `E`, an optional exponent
+sign, and integer or fractional mantissas.
+
+```mla
+let threshold: f64 = 9.0e15;
+let noise: f64 = 1e-20;
+let gain: f32 = 1.25E+2f;
+```
+
 String type spellings:
 - `str8` is the UTF-8 string type.
 - `str16` is the UTF-16 string type.
@@ -401,6 +411,30 @@ let colored: str8 = "\x1b[38;2;164;255;82mhello\x1b[0m";
 ```
 
 Use `\xNN` for terminal escape bytes such as `\x1b` (`ESC`).
+
+### Floating-point formatting
+
+The `format!`, `print!`, `println!`, `eprint!`, and `eprintln!` macros support
+floating-point precision and presentation for `f32` and `f64`.
+
+```mla
+let frequency: f64 = 1679450000.0;
+let digits: i32 = 3;
+println!("{:.2}", frequency / 1e6);        // 1679.45
+println!("{:.digits$}", frequency / 1e6); // 1679.450
+println!("{:.3e}", frequency);          // 1.679e+09
+```
+
+- `{}` retains the default six decimal places.
+- `{:.N}` or `{:.Nf}` formats exactly N decimal places.
+- `{:e}` and `{:E}` use scientific notation. A precision specifies digits after
+  the decimal point.
+- `{:g}` and `{:G}` choose fixed or scientific notation. A precision specifies
+  significant digits.
+- A numeric width before the precision sets the minimum field width, such as
+  `{:10.2f}`. A leading zero pads with zeros.
+- `{:.digits$}` obtains precision from a named integer argument or local
+  variable. Supply a nonnegative precision representable as `i32`.
 
 ### User-Defined Literal Suffixes
 

@@ -1,7 +1,82 @@
 #include "ir.h"
+#include "ir/expression_type_kind.h"
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
+
+namespace
+{
+struct FloatingFormat
+{
+    std::string conversion;
+    std::string precisionName;
+};
+
+bool validFormatCount(const std::string& text)
+{
+    int value = 0;
+    const auto parsed =
+        std::from_chars(text.data(), text.data() + text.size(), value);
+    return parsed.ec == std::errc{} &&
+           parsed.ptr == text.data() + text.size() && value >= 0;
+}
+
+// Translate a validated floating-point format into a C varargs conversion.
+// A missing presentation type uses fixed decimal notation, as does {}.
+FloatingFormat parseFloatingFormat(std::string spec)
+{
+    char presentation = 'f';
+    const bool hasPresentation =
+        !spec.empty() &&
+        std::string("fFeEgG").find(spec.back()) != std::string::npos;
+    if(hasPresentation)
+    {
+        presentation = spec.back();
+        spec.pop_back();
+    }
+    const size_t dot = spec.find('.');
+    if(!hasPresentation && dot == std::string::npos)
+        return {};
+    const std::string width = spec.substr(0, dot);
+    if(!width.empty() &&
+       (!std::isdigit(static_cast<unsigned char>(width.front())) ||
+        !validFormatCount(width)))
+        return {};
+
+    FloatingFormat result;
+    result.conversion = "%" + width;
+    if(dot != std::string::npos)
+    {
+        std::string precision = spec.substr(dot + 1);
+        if(!precision.empty() && precision.back() == '$')
+        {
+            precision.pop_back();
+            if(precision.empty() ||
+               !(std::isalpha(static_cast<unsigned char>(precision.front())) ||
+                 precision.front() == '_') ||
+               !std::all_of(
+                   precision.begin(),
+                   precision.end(),
+                   [](unsigned char ch)
+                   { return std::isalnum(ch) || ch == '_'; }))
+                return {};
+            result.precisionName = precision;
+            result.conversion += ".*";
+        }
+        else
+        {
+            if(precision.empty() ||
+               !std::isdigit(static_cast<unsigned char>(precision.front())) ||
+               !validFormatCount(precision))
+                return {};
+            result.conversion += "." + precision;
+        }
+    }
+    result.conversion += presentation;
+    return result;
+}
+} // namespace
 
 std::string CodeGenerator::convertFormatString(
     const std::string& mlaFormat,
@@ -89,6 +164,7 @@ std::string CodeGenerator::convertFormatString(
             bool json = false;
             char align = '\0';
             ExpressionNode* widthExpr = nullptr;
+            FloatingFormat floatingFormat;
             if(!spec.empty())
             {
                 if(spec == "?")
@@ -106,6 +182,11 @@ std::string CodeGenerator::convertFormatString(
                 {
                     json = true;
                     pretty = true;
+                }
+                else if(!(floatingFormat = parseFloatingFormat(spec))
+                             .conversion.empty())
+                {
+                    // The value type is checked after evaluating the argument.
                 }
                 else
                 {
@@ -197,7 +278,66 @@ std::string CodeGenerator::convertFormatString(
             llvm::Value* argVal = generateExpression(argExpr);
             if(argVal)
             {
-                if(align != '\0')
+                if(!floatingFormat.conversion.empty())
+                {
+                    if(!argVal->getType()->isFloatTy() &&
+                       !argVal->getType()->isDoubleTy())
+                    {
+                        reportError(
+                            line,
+                            "floating-point format specifier requires f32 or "
+                            "f64");
+                    }
+                    else
+                    {
+                        if(!floatingFormat.precisionName.empty())
+                        {
+                            ExpressionNode* precisionExpr =
+                                findNamedArgument(floatingFormat.precisionName);
+                            if(!precisionExpr)
+                                precisionExpr = new IdentifierNode(
+                                    floatingFormat.precisionName);
+                            llvm::Value* precision =
+                                generateExpression(precisionExpr);
+                            if(!precision ||
+                               !precision->getType()->isIntegerTy())
+                            {
+                                reportError(
+                                    line,
+                                    "format precision must be an integer");
+                                precision = llvm::ConstantInt::get(
+                                    llvm::Type::getInt32Ty(context),
+                                    0);
+                            }
+                            else
+                            {
+                                // C's variadic precision field expects an int.
+                                auto kind = getExpressionTypeKind(
+                                    precisionExpr,
+                                    variableTypes);
+                                if(TypeNode* type =
+                                       getLValueType(precisionExpr, line))
+                                    kind = type->kind;
+                                const bool signedPrecision =
+                                    !precision->getType()->isIntegerTy(1) &&
+                                    !isUnsignedType(kind);
+                                precision = builder.CreateIntCast(
+                                    precision,
+                                    llvm::Type::getInt32Ty(context),
+                                    signedPrecision);
+                            }
+                            argValues.push_back(precision);
+                        }
+                        if(argVal->getType()->isFloatTy())
+                            argVal = builder.CreateFPExt(
+                                argVal,
+                                llvm::Type::getDoubleTy(context),
+                                "floatToDouble");
+                        cFormat += floatingFormat.conversion;
+                        argValues.push_back(argVal);
+                    }
+                }
+                else if(align != '\0')
                 {
                     if(!widthExpr)
                     {

@@ -2447,6 +2447,32 @@ static int has_unmatched_ternary_question(const char* out, size_t w)
     return 0;
 }
 
+/* Keep the sign in a decimal exponent attached to the numeric literal. */
+static int is_decimal_exponent_sign(const char* text, size_t i)
+{
+    if(i < 2u || (text[i - 1u] != 'e' && text[i - 1u] != 'E') ||
+       !isdigit((unsigned char)text[i + 1u]))
+        return 0;
+    size_t start = i - 1u;
+    int saw_digit = 0;
+    while(start > 0u && isdigit((unsigned char)text[start - 1u]))
+    {
+        --start;
+        saw_digit = 1;
+    }
+    if(start > 0u && text[start - 1u] == '.')
+    {
+        --start;
+        while(start > 0u && isdigit((unsigned char)text[start - 1u]))
+        {
+            --start;
+            saw_digit = 1;
+        }
+    }
+    return saw_digit && (start == 0u ||
+        (!isalnum((unsigned char)text[start - 1u]) && text[start - 1u] != '_'));
+}
+
 static char* apply_spacing_rules(const char* text, int space_after_comma,
                                  int space_after_colon,
                                  int space_before_ternary_colon,
@@ -2669,6 +2695,13 @@ static char* apply_spacing_rules(const char* text, int space_after_comma,
                     goto oom;
             }
             if(append_char_dyn(&out, &cap, &w, '{') != 0)
+                goto oom;
+            continue;
+        }
+
+        if((c == '+' || c == '-') && is_decimal_exponent_sign(text, i))
+        {
+            if(append_char_dyn(&out, &cap, &w, c) != 0)
                 goto oom;
             continue;
         }

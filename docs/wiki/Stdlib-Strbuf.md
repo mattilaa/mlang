@@ -43,6 +43,10 @@ Module file: `stdlib/std/strbuf.mla`
 - `trim(s: str8) -> str8`
 - `ltrim(s: str8) -> str8`
 - `rtrim(s: str8) -> str8`
+- `fixed(value: f64, digits: i32) -> str8` formats a number with the requested
+  decimal places, rounds half away from zero in the safely scaled range, and
+  returns `null` for non-finite values. Negative precision is treated as zero.
+  The returned string is allocated and should be freed by the caller.
 
 ### Unicode conversion
 - `to_utf16(s: str8) -> str16`

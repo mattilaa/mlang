@@ -265,7 +265,7 @@ extern "C"
     ASTNode* mla_ast_literal_int(int64_t value);
     ASTNode* mla_ast_literal_bool(int value);
     ASTNode* mla_ast_literal_float(float value);
-    ASTNode* mla_ast_literal_double(float value);
+    ASTNode* mla_ast_literal_double(double value);
     ASTNode* mla_ast_literal_string(char* value);
     ASTNode* mla_ast_binary_op(int op, ASTNode* left, ASTNode* right);
     ASTNode* mla_ast_fold_expression(

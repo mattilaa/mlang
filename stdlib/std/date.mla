@@ -599,7 +599,8 @@ pub fn to_iso_week_date(date: CivilDate) -> option<IsoWeekDate> {
     let thursday: option<CivilDate> =
         from_sys_days(days + i64(4 - weekday));
     if thursday.is_none() { return None<IsoWeekDate>(); }
-    let iso_year: i32 = thursday.unwrap().year;
+    let iso_thursday: CivilDate = thursday.unwrap();
+    let iso_year: i32 = iso_thursday.year;
     let jan_fourth: i64 = to_sys_days(iso_year, 1, 4).unwrap();
     let jan_fourth_sunday_based: i32 = weekday_from_sys_days(jan_fourth);
     let jan_fourth_weekday: i32 =
@@ -919,7 +920,32 @@ pub fn format_iso8601(dt: DateTime) -> str8 {
     let hh: str8 = dt.hour < 10 ? format!("0{}", dt.hour) : format!("{}", dt.hour);
     let mi: str8 = dt.minute < 10 ? format!("0{}", dt.minute) : format!("{}", dt.minute);
     let ss: str8 = dt.second < 10 ? format!("0{}", dt.second) : format!("{}", dt.second);
-    return format!("{}-{}-{}T{}:{}:{}", dt.year, mm, dd, hh, mi, ss);
+    let out: str8 = format!("{}-{}-{}T{}:{}:{}", dt.year, mm, dd, hh, mi, ss);
+    String::free(mm);
+    String::free(dd);
+    String::free(hh);
+    String::free(mi);
+    String::free(ss);
+    return out;
+}
+
+/// @brief Format Unix epoch nanoseconds as UTC ISO-8601 with millisecond precision.
+pub fn utc_iso_ms(epoch_ns: i64) -> str8 {
+    var seconds: i64 = epoch_ns / 1000000000;
+    var remainder: i64 = epoch_ns % 1000000000;
+    if remainder < 0 {
+        seconds = seconds - 1;
+        remainder = remainder + 1000000000;
+    }
+    let dt: DateTime = from_unix_utc(seconds);
+    let ms: i64 = remainder / 1000000;
+    let fraction: str8 = ms < 10 ? format!("00{}", ms) :
+        (ms < 100 ? format!("0{}", ms) : format!("{}", ms));
+    let date_text: str8 = format_iso8601(dt);
+    let out: str8 = format!("{}.{}Z", date_text, fraction);
+    String::free(date_text);
+    String::free(fraction);
+    return out;
 }
 
 fn two_digits(v: i32) -> str8 {
