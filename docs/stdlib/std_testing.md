@@ -14,6 +14,11 @@ GoogleTest-like non-fatal expectation helpers:
 - `expect_array_eq(expected, actual)` overloads for `list<i64>`, `list<i32>`, `list<bool>`, `list<str8>`
 - `expect_array_not_eq(left, right)` overloads for `list<i64>`, `list<i32>`, `list<bool>`, `list<str8>`
 
+A failed `expect_*` records a failure and allows the test to continue. The test
+runner marks the test as failed if any recorded failures remain when the test
+returns, including void tests and fixture setup or teardown. Counters are
+initialized before each test, so failures do not carry over to the next test.
+
 Fatal verify helpers (abort on failure):
 - `verify_true(cond: bool)`
 - `verify(cond: bool)` (alias of `verify_true`)
@@ -31,7 +36,8 @@ Failure diagnostics for `expect_eq`/`verify_eq` and `expect_not_eq`/`verify_not_
 include compared values (`expected/actual` or `left/right`) in log output.
 
 Counters/result helpers:
-- `reset()`
+- `reset()` clears the current counters and quiet mode. Tests of the assertion
+  helpers can use it after inspecting deliberately recorded failures.
 - `checks() -> i32`
 - `failures() -> i32`
 - `status() -> i32` (`0` when no failures, else `1`)

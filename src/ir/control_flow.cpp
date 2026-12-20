@@ -316,9 +316,11 @@ void CodeGenerator::generateReturnStatement(ReturnNode* node)
                 actualType->isIntegerTy() &&
                 expectedRetType->isFloatingPointTy())
             {
-                returnValue = builder.CreateSIToFP(
+                returnValue = integerToFloatingPoint(
                     returnValue,
                     expectedRetType,
+                    node->expression,
+                    node->line,
                     "retsitofp");
             }
             else if(

@@ -585,7 +585,12 @@ void CodeGenerator::generateAssignment(AssignmentNode* node)
         }
         else if(valueType->isIntegerTy() && targetType->isFloatingPointTy())
         {
-            value = builder.CreateSIToFP(value, targetType, "sitofp");
+            value = integerToFloatingPoint(
+                value,
+                targetType,
+                node->expression,
+                node->line,
+                "sitofp");
         }
         else if(valueType->isFloatingPointTy() && targetType->isIntegerTy())
         {
@@ -1050,9 +1055,12 @@ void CodeGenerator::generateFieldAssignment(FieldAssignmentNode* node)
             else if(
                 value->getType()->isIntegerTy() &&
                 targetType->isFloatingPointTy())
-                value =
-                    builder
-                        .CreateSIToFP(value, targetType, "index.assign.sitofp");
+                value = integerToFloatingPoint(
+                    value,
+                    targetType,
+                    node->expression,
+                    node->line,
+                    "index.assign.sitofp");
             else if(
                 value->getType()->isFloatingPointTy() &&
                 targetType->isIntegerTy())
@@ -1405,7 +1413,12 @@ void CodeGenerator::generateFieldAssignment(FieldAssignmentNode* node)
         }
         else if(valueType->isIntegerTy() && targetType->isFloatingPointTy())
         {
-            value = builder.CreateSIToFP(value, targetType, "sitofp");
+            value = integerToFloatingPoint(
+                value,
+                targetType,
+                node->expression,
+                node->line,
+                "sitofp");
         }
         else if(valueType->isFloatingPointTy() && targetType->isIntegerTy())
         {
@@ -1530,7 +1543,12 @@ void CodeGenerator::generateDerefAssignment(DerefAssignmentNode* node)
         }
         else if(valueType->isIntegerTy() && elemType->isFloatingPointTy())
         {
-            value = builder.CreateSIToFP(value, elemType, "sitofp");
+            value = integerToFloatingPoint(
+                value,
+                elemType,
+                node->value,
+                node->line,
+                "sitofp");
         }
         else if(valueType->isFloatingPointTy() && elemType->isIntegerTy())
         {

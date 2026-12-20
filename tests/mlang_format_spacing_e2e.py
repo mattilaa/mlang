@@ -95,6 +95,34 @@ def main() -> int:
             "expected subtraction after an identifier to retain operator spacing"
         )
 
+        literal_path = root / "literal_case.mla"
+        literal_path.write_text(
+            'fn negative() -> f64 { return -200.0; }\n'
+            'fn main() -> i32 {\n'
+            '    let json: str8 = format!("{{\\"x\\":{},\\"a\\":\\"-200.0{{}}\\"}}", 5);\n'
+            '    let nested: list<list<i32>> = [[1]];\n'
+            '    var x: u32 = 1u32<<4u32;\n'
+            '    x>>=2u32;\n'
+            '    x<<=1u32;\n'
+            '    let shifted: u32 = x>>1u32;\n'
+            '    return 0; // keep {{ and }} in comments\n'
+            '}\n'
+        )
+        literal_out = subprocess.run(
+            [str(formatter), str(literal_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        assert 'format!("{{\\"x\\":{},\\"a\\":\\"-200.0{{}}\\"}}", 5)' in literal_out
+        assert "return -200.0;" in literal_out
+        assert "list<list<i32>>" in literal_out
+        assert "1u32 << 4u32" in literal_out
+        assert "x >>= 2u32" in literal_out
+        assert "x <<= 1u32" in literal_out
+        assert "x >> 1u32" in literal_out
+        assert "// keep {{ and }} in comments" in literal_out
+
         (root / ".mlang-format").write_text(
             "SpaceAroundRelationalOperators: false\n"
         )

@@ -38,7 +38,8 @@ Currently provided:
   `verify_eq`, `verify_not_eq`, `verify_array_eq`, `verify_array_not_eq`) with non-fatal
   failure counting via `reset/checks/failures/result`, plus lightweight mocks
   (`Mock`, `mock_new`, `mock_expect_call`, `mock_called`, `mock_verify`).
-  Use `expect_*` when a test should continue after a failed check (non-fatal),
+  A failed `expect_*` contributes to the final test result. Use it when a test
+  should continue after a failed check (non-fatal),
   and `verify_*` when a failed check should abort the test immediately (fatal).
 - `std/expected.mla`: C++23 `std::expected`-style `transform`,
   `transform_error`, `and_then`, `or_else`, and `value_or` operations for the

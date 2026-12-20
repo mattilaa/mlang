@@ -4130,9 +4130,11 @@ llvm::Value* CodeGenerator::generateFunctionCall(FunctionCallNode* node)
                         argVal->getType()->isIntegerTy() &&
                         expectedType->isFloatingPointTy())
                     {
-                        argVal = builder.CreateSIToFP(
+                        argVal = integerToFloatingPoint(
                             argVal,
                             expectedType,
+                            node->arguments[i],
+                            node->line,
                             "lam.arg.sitofp");
                     }
                     else if(
@@ -4346,7 +4348,8 @@ llvm::Value* CodeGenerator::generateFunctionCall(FunctionCallNode* node)
         if(TypeNode* ty = getLValueType(expr, node->line))
             return ty;
 
-        if(dynamic_cast<StringLiteralNode*>(expr))
+        if(dynamic_cast<StringLiteralNode*>(expr) ||
+           dynamic_cast<FormatNode*>(expr))
             return new TypeNode(TypeNode::TYPE_STR8);
         if(dynamic_cast<BoolLiteralNode*>(expr))
             return new TypeNode(TypeNode::TYPE_BOOL);
@@ -4841,9 +4844,11 @@ llvm::Value* CodeGenerator::generateFunctionCall(FunctionCallNode* node)
                                 argVal->getType()->isIntegerTy() &&
                                 expectedType->isFloatingPointTy())
                             {
-                                argVal = builder.CreateSIToFP(
+                                argVal = integerToFloatingPoint(
                                     argVal,
                                     expectedType,
+                                    argNode,
+                                    node->line,
                                     "arg.sitofp");
                             }
                             else if(
@@ -5663,6 +5668,20 @@ llvm::Value* CodeGenerator::generateFunctionCall(FunctionCallNode* node)
                         break;
                     }
                     continue;
+                }
+                // LLVM pointers are opaque, but source-level pointer and string
+                // types must still distinguish otherwise identical overloads.
+                if(expectedSemantic && actualSemantic &&
+                   argVals[i]->getType()->isPointerTy() &&
+                   callee->getArg(i)->getType()->isPointerTy() &&
+                   typeMangle(expectedSemantic) != typeMangle(actualSemantic))
+                {
+                    const bool expectedRaw =
+                        expectedSemantic->kind == TypeNode::TYPE_PTR;
+                    const bool actualRaw =
+                        actualSemantic->kind == TypeNode::TYPE_PTR;
+                    if(expectedRaw || actualRaw)
+                        totalCost += expectedRaw == actualRaw ? 1 : 2;
                 }
                 const bool fixedArrayAsRange = isListToFixedArrayCompatible(
                     expectedSemantic,
@@ -7085,8 +7104,14 @@ llvm::Value* CodeGenerator::generateFunctionCall(FunctionCallNode* node)
                     actualType->isIntegerTy() &&
                     expectedType->isFloatingPointTy())
                 {
-                    argVal =
-                        builder.CreateSIToFP(argVal, expectedType, "sitofp");
+                    argVal = integerToFloatingPoint(
+                        argVal,
+                        expectedType,
+                        paramIdx < node->arguments.size()
+                            ? node->arguments[paramIdx]
+                            : nullptr,
+                        node->line,
+                        "sitofp");
                 }
                 else if(
                     actualType->isFloatingPointTy() &&

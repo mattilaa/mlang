@@ -1194,6 +1194,12 @@ private:
     llvm::Value* generateMultiarrayMath(
         MethodCallNode* node,
         MultiArrayTypeNode* multiarrayType);
+    llvm::Value* integerToFloatingPoint(
+        llvm::Value* value,
+        llvm::Type* targetType,
+        ExpressionNode* source,
+        int line,
+        const char* name);
     llvm::Value* generateCastExpression(CastExpressionNode* node);
     void emitNarrowCastRuntimeCheck(
         CastExpressionNode* node,

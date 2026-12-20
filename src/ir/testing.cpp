@@ -123,6 +123,15 @@ void CodeGenerator::generateTestMain(
     llvm::FunctionCallee setCurrentTestFunc = module->getOrInsertFunction(
         "__mlang_std_testing_set_current_test",
         setCurrentTestType);
+    llvm::FunctionCallee expectationResult =
+        module->getOrInsertFunction("__mlang_std_testing_result", mainType);
+    auto mergeExpectationResult = [&](llvm::Value* result) -> llvm::Value*
+    {
+        llvm::Value* expectations = builder.CreateCall(expectationResult, {});
+        llvm::Value* returnedFailure =
+            builder.CreateICmpNE(result, llvm::ConstantInt::get(i32Type, 0));
+        return builder.CreateSelect(returnedFailure, result, expectations);
+    };
     llvm::Value* passStatus = make_cstr("PASS", "test.status.pass");
     llvm::Value* failStatus = make_cstr("FAIL", "test.status.fail");
     const std::string defaultSuite = defaultSuiteFromSourceFile(sourceFileName);
@@ -160,19 +169,9 @@ void CodeGenerator::generateTestMain(
         builder
             .CreateCall(setCurrentTestFunc, {testIndex, totalNext, testName});
         llvm::Value* result = builder.CreateCall(callee, {});
-        if(callee->getReturnType()->isVoidTy())
-        {
-            builder.CreateCall(
-                reportTestFunc,
-                {testIndex,
-                 totalNext,
-                 passStatus,
-                 testName,
-                 llvm::ConstantInt::get(i32Type, 0)});
-            continue;
-        }
-
-        llvm::Value* resultI32 = result;
+        llvm::Value* resultI32 = callee->getReturnType()->isVoidTy()
+                                     ? llvm::ConstantInt::get(i32Type, 0)
+                                     : result;
         if(resultI32->getType() != i32Type)
         {
             if(resultI32->getType()->isIntegerTy())
@@ -189,6 +188,7 @@ void CodeGenerator::generateTestMain(
             }
         }
 
+        resultI32 = mergeExpectationResult(resultI32);
         llvm::Value* isFail = builder.CreateICmpNE(
             resultI32,
             llvm::ConstantInt::get(i32Type, 0),
@@ -303,21 +303,9 @@ void CodeGenerator::generateTestMain(
         llvm::Function* teardownFn =
             module->getFunction(structName + "_teardown");
 
-        if(methodFn->getReturnType()->isVoidTy())
-        {
-            if(teardownFn)
-                builder.CreateCall(teardownFn, {fxAlloca});
-            builder.CreateCall(
-                reportTestFunc,
-                {testIndex,
-                 totalNext,
-                 passStatus,
-                 testName,
-                 llvm::ConstantInt::get(i32Type, 0)});
-            continue;
-        }
-
-        llvm::Value* resultI32 = result;
+        llvm::Value* resultI32 = methodFn->getReturnType()->isVoidTy()
+                                     ? llvm::ConstantInt::get(i32Type, 0)
+                                     : result;
         if(resultI32->getType() != i32Type)
         {
             if(resultI32->getType()->isIntegerTy())
@@ -337,6 +325,7 @@ void CodeGenerator::generateTestMain(
         if(teardownFn)
             builder.CreateCall(teardownFn, {fxAlloca});
 
+        resultI32 = mergeExpectationResult(resultI32);
         llvm::Value* isFail = builder.CreateICmpNE(
             resultI32,
             llvm::ConstantInt::get(i32Type, 0),
