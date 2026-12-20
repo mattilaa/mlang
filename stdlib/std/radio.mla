@@ -1,0 +1,647 @@
+/// \file radio.mla
+/// \brief Block-oriented complex baseband DSP for software-defined radio.
+/// Adapted from mlavaisala (Copyright (c) 2026 Matti Laamanen, MIT).
+///
+/// Processing uses caller-provided I/Q blocks and preallocated workspaces.
+/// Streaming stages preserve state across blocks and perform no allocation
+/// during processing.
+
+mod std::math;
+mod std::numbers;
+mod std::radio::detail;
+use std::math::sin;
+use std::math::cos;
+use std::math::sqrt;
+use std::math::atan2;
+use std::math::log;
+use std::math::isfinite;
+use std::math::ceil;
+use std::math::floor;
+use std::math::hypot;
+use std::numbers::pi;
+use std::numbers::log10e;
+use std::radio::detail::*;
+
+/// @brief Power ratio in decibels, with a floor of -200 dB.
+pub fn power_db(ratio: f64) -> f64 {
+    if ratio <= 0.00000000000000000001 { return -200.0; }
+    return 10.0 * log(ratio) * log10e();
+}
+
+/// @brief Convert unsigned interleaved 8-bit I/Q (RTL2832U format) to floats in [-1, 1].
+pub fn convert_u8_iq(raw: ptr<u8>, sample_count: i64, out_i: ptr<f32>, out_q: ptr<f32>) -> void {
+    var k: i64 = 0;
+    unsafe {
+        while k < sample_count {
+            // Widen through i32: mlang 0.4.7 sign-extends a direct u8 -> f32 conversion.
+            out_i[k] = (f32(i32(raw[2 * k])) - 127.5f) * 0.0078431373f;
+            out_q[k] = (f32(i32(raw[2 * k + 1])) - 127.5f) * 0.0078431373f;
+            k += 1;
+        }
+    }
+}
+
+/// @brief Mean power |x|^2 of a complex block.
+pub fn block_power(in_i: ptr<f32>, in_q: ptr<f32>, count: i64) -> f64 {
+    if count <= 0 {
+        return 0.0;
+    }
+    var acc: f64 = 0.0;
+    var k: i64 = 0;
+    unsafe {
+        while k < count {
+            let a: f64 = f64(in_i[k]);
+            let b: f64 = f64(in_q[k]);
+            acc = acc + a * a + b * b;
+            k += 1;
+        }
+    }
+    return acc / f64(count);
+}
+
+/// @brief Numerically controlled oscillator that shifts a signal at `+frequency_hz` to 0 Hz.
+pub struct nco {
+    var rate_hz: f64;
+    var frequency_hz: f64;
+    var phase_re: f64;
+    var phase_im: f64;
+    var step_re: f64;
+    var step_im: f64;
+};
+
+impl nco {
+    /// @brief Construct with a finite, positive sample rate and finite frequency.
+    pub fn new(rate_hz: f64, frequency_hz: f64) -> nco {
+        var oscillator: nco = nco {
+            rate_hz: rate_hz,
+            frequency_hz: 0.0,
+            phase_re: 1.0,
+            phase_im: 0.0,
+            step_re: 1.0,
+            step_im: 0.0
+        };
+        oscillator.set_frequency(frequency_hz);
+        return oscillator;
+    }
+
+    pub fn set_frequency(self: &mut Self, frequency_hz: f64) -> void {
+        self.frequency_hz = frequency_hz;
+        let w: f64 = -2.0 * pi() * frequency_hz / self.rate_hz;
+        self.step_re = cos(w);
+        self.step_im = sin(w);
+    }
+
+    /// @brief Multiply the block in place by exp(-j 2 pi f t).
+    pub fn mix(self: &mut Self, io_i: ptr<f32>, io_q: ptr<f32>, count: i64) -> void {
+        var pr: f64 = self.phase_re;
+        var pi_: f64 = self.phase_im;
+        let sr: f64 = self.step_re;
+        let si: f64 = self.step_im;
+        var k: i64 = 0;
+        unsafe {
+            while k < count {
+                let a: f64 = f64(io_i[k]);
+                let b: f64 = f64(io_q[k]);
+                io_i[k] = f32(a * pr - b * pi_);
+                io_q[k] = f32(a * pi_ + b * pr);
+                let nr: f64 = pr * sr - pi_ * si;
+                pi_ = pr * si + pi_ * sr;
+                pr = nr;
+                k += 1;
+            }
+        }
+        // Renormalise once per block to stop amplitude drift of the phasor.
+        let magnitude: f64 = sqrt(pr * pr + pi_ * pi_);
+        if magnitude > 0.0 {
+            pr = pr / magnitude;
+            pi_ = pi_ / magnitude;
+        }
+        self.phase_re = pr;
+        self.phase_im = pi_;
+    }
+}
+
+/// @brief Design a windowed-sinc (Blackman) low-pass filter with unity DC gain.
+/// Requires at least three taps. Invalid parameters leave coefficients untouched.
+///
+/// `cutoff` is the -6 dB frequency divided by the sample rate (0 < cutoff < 0.5).
+pub fn design_lowpass(coeffs: ptr<f32>, taps: i64, cutoff: f64) -> void {
+    if taps < 3 || !isfinite(cutoff) || cutoff <= 0.0 || cutoff >= 0.5 { return; }
+    let middle: f64 = f64(taps - 1) * 0.5;
+    var sum: f64 = 0.0;
+    var n: i64 = 0;
+    unsafe {
+        while n < taps {
+            let x: f64 = f64(n) - middle;
+            let angle: f64 = 2.0 * pi() * cutoff * x;
+            let sinc: f64 = angle == 0.0 ? 1.0 : sin(angle) / angle;
+            let phase: f64 = 2.0 * pi() * f64(n) / f64(taps - 1);
+            let window: f64 = 0.42 - 0.5 * cos(phase) + 0.08 * cos(2.0 * phase);
+            let h: f64 = sinc * window;
+            coeffs[n] = f32(h);
+            sum = sum + h;
+            n += 1;
+        }
+        n = 0;
+        while n < taps {
+            coeffs[n] = f32(f64(coeffs[n]) / sum);
+            n += 1;
+        }
+    }
+}
+
+/// @brief Complex FIR low-pass filter followed by integer decimation.
+/// Owns its workspace; pass by reference and release after use.
+pub struct fir_decimator {
+    var taps: i64;
+    var factor: i64;
+    var coeffs: ptr<f32>;
+    var hist_i: ptr<f32>;
+    var hist_q: ptr<f32>;
+    var write_pos: i64;
+    var countdown: i64;
+};
+
+impl fir_decimator {
+    /// @brief Allocate one workspace. The caller must release it after use.
+    /// `cutoff_hz` is relative to `rate_hz`, the input rate.
+    pub fn new(taps: i64, factor: i64, rate_hz: f64, cutoff_hz: f64) -> result<fir_decimator, str8> {
+        if taps < 3 || taps > 1844674407370955161 || factor < 1 ||
+            !isfinite(rate_hz) || !isfinite(cutoff_hz) || rate_hz <= 0.0 ||
+            cutoff_hz <= 0.0 || cutoff_hz >= rate_hz * 0.5 || cutoff_hz / rate_hz <= 0.0 {
+            return Err<fir_decimator, str8>("invalid FIR parameters");
+        }
+        let coeffs: ptr<f32> = alloc_f32(5 * taps);
+        if is_null_f32(coeffs) {
+            return Err<fir_decimator, str8>("FIR allocation failed");
+        }
+        design_lowpass(coeffs, taps, cutoff_hz / rate_hz);
+        unsafe {
+            return Ok<fir_decimator, str8>(fir_decimator {
+                taps: taps, factor: factor, coeffs: coeffs,
+                hist_i: coeffs + taps, hist_q: coeffs + 3 * taps,
+                write_pos: 0, countdown: factor
+            });
+        }
+    }
+
+    /// @brief Release the workspace. Call once after use; repeated calls are safe.
+    pub fn release(self: &mut Self) -> void {
+        release_f32(self.coeffs);
+        unsafe {
+            self.coeffs = ptr_from_address<f32>(0u64);
+            self.hist_i = self.coeffs;
+            self.hist_q = self.coeffs;
+        }
+        self.taps = 0;
+    }
+
+    /// @brief Filter `count` input samples; returns the number of output samples written.
+    ///
+    /// The output buffers need room for `count / factor + 1` samples.
+    pub fn process(self: &mut Self, in_i: ptr<f32>, in_q: ptr<f32>, count: i64,
+                   out_i: ptr<f32>, out_q: ptr<f32>) -> i64 {
+        if self.taps == 0 { return 0; }
+        let taps: i64 = self.taps;
+        let coeffs: ptr<f32> = self.coeffs;
+        let hi: ptr<f32> = self.hist_i;
+        let hq: ptr<f32> = self.hist_q;
+        var w: i64 = self.write_pos;
+        var countdown: i64 = self.countdown;
+        var produced: i64 = 0;
+        var k: i64 = 0;
+        unsafe {
+            while k < count {
+                let xi: f32 = in_i[k];
+                let xq: f32 = in_q[k];
+                hi[w] = xi;
+                hi[w + taps] = xi;
+                hq[w] = xq;
+                hq[w + taps] = xq;
+                countdown = countdown - 1;
+                if countdown == 0 {
+                    countdown = self.factor;
+                    // The newest `taps` samples are hist[w + 1 .. w + taps].
+                    var acc_i: f32 = 0.0f;
+                    var acc_q: f32 = 0.0f;
+                    var t: i64 = 0;
+                    let base: i64 = w + 1;
+                    while t < taps {
+                        let c: f32 = coeffs[t];
+                        acc_i = acc_i + c * hi[base + t];
+                        acc_q = acc_q + c * hq[base + t];
+                        t += 1;
+                    }
+                    out_i[produced] = acc_i;
+                    out_q[produced] = acc_q;
+                    produced += 1;
+                }
+                w = w + 1;
+                if w == taps {
+                    w = 0;
+                }
+                k += 1;
+            }
+        }
+        self.write_pos = w;
+        self.countdown = countdown;
+        return produced;
+    }
+}
+
+/// @brief Quadrature FM discriminator producing instantaneous frequency in Hz.
+pub struct fm_demodulator {
+    var rate_hz: f64;
+    var prev_i: f32;
+    var prev_q: f32;
+};
+
+impl fm_demodulator {
+    /// @brief Construct with a positive sample rate. The initial reference is 1 + 0j.
+    pub fn new(rate_hz: f64) -> fm_demodulator {
+        return fm_demodulator { rate_hz: rate_hz, prev_i: 1.0f, prev_q: 0.0f };
+    }
+
+    pub fn process(self: &mut Self, in_i: ptr<f32>, in_q: ptr<f32>, count: i64,
+                   out: ptr<f32>) -> void {
+        let scale: f32 = f32(self.rate_hz / (2.0 * pi()));
+        var pi_: f32 = self.prev_i;
+        var pq: f32 = self.prev_q;
+        var k: i64 = 0;
+        unsafe {
+            while k < count {
+                let ci: f32 = in_i[k];
+                let cq: f32 = in_q[k];
+                // cur * conj(prev)
+                let re: f32 = ci * pi_ + cq * pq;
+                let im: f32 = cq * pi_ - ci * pq;
+                out[k] = atan2(im, re) * scale;
+                pi_ = ci;
+                pq = cq;
+                k += 1;
+            }
+        }
+        self.prev_i = pi_;
+        self.prev_q = pq;
+    }
+}
+
+/// @brief AM envelope detector, returning the magnitude of each I/Q sample.
+pub fn am_demodulate(in_i: ptr<f32>, in_q: ptr<f32>, count: i64, out: ptr<f32>) -> void {
+    var k: i64 = 0;
+    unsafe {
+        while k < count {
+            let a: f32 = in_i[k];
+            let b: f32 = in_q[k];
+            out[k] = hypot(a, b);
+            k += 1;
+        }
+    }
+}
+
+/// @brief Second-order IIR section (RBJ cookbook, transposed direct form II).
+pub struct biquad {
+    var b0: f64;
+    var b1: f64;
+    var b2: f64;
+    var a1: f64;
+    var a2: f64;
+    var z1: f64;
+    var z2: f64;
+};
+
+impl biquad {
+    /// @brief Butterworth (Q = 1/sqrt 2) low-pass at `cutoff_hz`.
+    pub fn lowpass(rate_hz: f64, cutoff_hz: f64) -> biquad {
+        let w0: f64 = 2.0 * pi() * cutoff_hz / rate_hz;
+        let alpha: f64 = sin(w0) / (2.0 * 0.70710678118654752);
+        let c: f64 = cos(w0);
+        let a0: f64 = 1.0 + alpha;
+        return biquad {
+            b0: (1.0 - c) * 0.5 / a0,
+            b1: (1.0 - c) / a0,
+            b2: (1.0 - c) * 0.5 / a0,
+            a1: -2.0 * c / a0,
+            a2: (1.0 - alpha) / a0,
+            z1: 0.0,
+            z2: 0.0
+        };
+    }
+
+    /// @brief Butterworth (Q = 1/sqrt 2) high-pass at `cutoff_hz`.
+    pub fn highpass(rate_hz: f64, cutoff_hz: f64) -> biquad {
+        let w0: f64 = 2.0 * pi() * cutoff_hz / rate_hz;
+        let alpha: f64 = sin(w0) / (2.0 * 0.70710678118654752);
+        let c: f64 = cos(w0);
+        let a0: f64 = 1.0 + alpha;
+        return biquad {
+            b0: (1.0 + c) * 0.5 / a0,
+            b1: -(1.0 + c) / a0,
+            b2: (1.0 + c) * 0.5 / a0,
+            a1: -2.0 * c / a0,
+            a2: (1.0 - alpha) / a0,
+            z1: 0.0,
+            z2: 0.0
+        };
+    }
+
+    pub fn process(self: &mut Self, io: ptr<f32>, count: i64) -> void {
+        var z1: f64 = self.z1;
+        var z2: f64 = self.z2;
+        var k: i64 = 0;
+        unsafe {
+            while k < count {
+                let x: f64 = f64(io[k]);
+                let y: f64 = self.b0 * x + z1;
+                z1 = self.b1 * x - self.a1 * y + z2;
+                z2 = self.b2 * x - self.a2 * y;
+                io[k] = f32(y);
+                k += 1;
+            }
+        }
+        self.z1 = z1;
+        self.z2 = z2;
+    }
+}
+
+/// @brief In-place iterative radix-2 complex FFT; `n` must be a power of two.
+pub fn fft_in_place(re: ptr<f32>, im: ptr<f32>, n: i64) -> void {
+    if n < 2 || (n & (n - 1)) != 0 { return; }
+    unsafe {
+        // Bit-reversal permutation.
+        var j: i64 = 0;
+        var i: i64 = 1;
+        while i < n {
+            var mask: i64 = n >> 1;
+            while (j & mask) != 0 {
+                j = j ^ mask;
+                mask = mask >> 1;
+            }
+            j = j ^ mask;
+            if i < j {
+                let tr: f32 = re[i];
+                re[i] = re[j];
+                re[j] = tr;
+                let ti: f32 = im[i];
+                im[i] = im[j];
+                im[j] = ti;
+            }
+            i += 1;
+        }
+        var len: i64 = 2;
+        while len <= n {
+            let angle: f64 = -2.0 * pi() / f64(len);
+            let wr_step: f64 = cos(angle);
+            let wi_step: f64 = sin(angle);
+            var start: i64 = 0;
+            while start < n {
+                var wr: f64 = 1.0;
+                var wi: f64 = 0.0;
+                var m: i64 = 0;
+                let half: i64 = len / 2;
+                while m < half {
+                    let a: i64 = start + m;
+                    let b: i64 = a + half;
+                    let br: f64 = f64(re[b]);
+                    let bi: f64 = f64(im[b]);
+                    let tr: f64 = br * wr - bi * wi;
+                    let ti: f64 = br * wi + bi * wr;
+                    let ar: f64 = f64(re[a]);
+                    let ai: f64 = f64(im[a]);
+                    re[b] = f32(ar - tr);
+                    im[b] = f32(ai - ti);
+                    re[a] = f32(ar + tr);
+                    im[a] = f32(ai + ti);
+                    let nwr: f64 = wr * wr_step - wi * wi_step;
+                    wi = wr * wi_step + wi * wr_step;
+                    wr = nwr;
+                    m += 1;
+                }
+                start = start + len;
+            }
+            if len == n { break; }
+            len = len * 2;
+        }
+    }
+}
+
+/// @brief Return the `k`-th smallest of `values[0..count)`, reordering the buffer.
+fn select_kth(values: ptr<f32>, count: i64, k: i64) -> f32 {
+    var lo: i64 = 0;
+    var hi: i64 = count - 1;
+    unsafe {
+        while lo < hi {
+            let pivot: f32 = values[(lo + hi) / 2];
+            var a: i64 = lo;
+            var b: i64 = hi;
+            while a <= b {
+                while values[a] < pivot {
+                    a += 1;
+                }
+                while values[b] > pivot {
+                    b = b - 1;
+                }
+                if a <= b {
+                    let t: f32 = values[a];
+                    values[a] = values[b];
+                    values[b] = t;
+                    a += 1;
+                    b = b - 1;
+                }
+            }
+            if k <= b {
+                hi = b;
+            } else if k >= a {
+                lo = a;
+            } else {
+                return values[k];
+            }
+        }
+        return values[k];
+    }
+}
+
+/// @brief Result of one averaged-spectrum carrier search.
+pub struct carrier_estimate {
+    var found: bool;
+    var offset_hz: f64;      // relative to the tuned centre frequency
+    var snr_db: f64;         // peak bin power over the median bin power in the span
+    var noise_density: f64;  // estimated noise power per Hz, time-domain scale
+};
+
+/// @brief Averaged Hann-windowed FFT search for a carrier inside a frequency span.
+/// Owns its workspace; pass by reference and release after use.
+pub struct carrier_search {
+    var size: i64;
+    var frames_needed: i64;
+    var frames_done: i64;
+    var fill: i64;
+    var re: ptr<f32>;
+    var im: ptr<f32>;
+    var window: ptr<f32>;
+    var power: ptr<f32>;
+    var scratch: ptr<f32>;
+    var window_energy: f64;
+};
+
+impl carrier_search {
+    /// @brief Allocate a workspace for a power-of-two FFT of at least sixteen bins.
+    pub fn new(size: i64, frames_needed: i64) -> result<carrier_search, str8> {
+        if size < 16 || size > 1844674407370955161 || (size & (size - 1)) != 0 || frames_needed < 1 {
+            return Err<carrier_search, str8>("invalid carrier search parameters");
+        }
+        let window: ptr<f32> = alloc_f32(5 * size);
+        if is_null_f32(window) {
+            return Err<carrier_search, str8>("carrier search allocation failed");
+        }
+        var energy: f64 = 0.0;
+        var n: i64 = 0;
+        unsafe {
+            while n < size {
+                let w: f64 = 0.5 - 0.5 * cos(2.0 * pi() * f64(n) / f64(size));
+                window[n] = f32(w);
+                energy = energy + w * w;
+                n += 1;
+            }
+            return Ok<carrier_search, str8>(carrier_search {
+                size: size, frames_needed: frames_needed, frames_done: 0, fill: 0,
+                window: window, re: window + size, im: window + 2 * size,
+                power: window + 3 * size, scratch: window + 4 * size,
+                window_energy: energy
+            });
+        }
+    }
+
+    /// @brief Release the workspace. Call once after use; repeated calls are safe.
+    pub fn release(self: &mut Self) -> void {
+        release_f32(self.window);
+        unsafe {
+            self.window = ptr_from_address<f32>(0u64);
+            self.re = self.window;
+            self.im = self.window;
+            self.power = self.window;
+            self.scratch = self.window;
+        }
+        self.size = 0;
+        self.frames_done = 0;
+        self.fill = 0;
+    }
+
+    pub fn reset(self: &mut Self) -> void {
+        self.frames_done = 0;
+        self.fill = 0;
+        var n: i64 = 0;
+        unsafe {
+            while n < self.size {
+                self.power[n] = 0.0f;
+                n += 1;
+            }
+        }
+    }
+
+    pub fn ready(self: &Self) -> bool {
+        return self.size > 0 && self.frames_done >= self.frames_needed;
+    }
+
+    /// @brief Add input-rate samples; complete frames are transformed and averaged.
+    /// Samples beyond the requested number of frames are ignored until reset.
+    pub fn feed(self: &mut Self, in_i: ptr<f32>, in_q: ptr<f32>, count: i64) -> void {
+        if self.size == 0 { return; }
+        var k: i64 = 0;
+        unsafe {
+            while k < count && self.frames_done < self.frames_needed {
+                let f: i64 = self.fill;
+                let w: f32 = self.window[f];
+                self.re[f] = in_i[k] * w;
+                self.im[f] = in_q[k] * w;
+                self.fill = f + 1;
+                k += 1;
+                if self.fill == self.size {
+                    fft_in_place(self.re, self.im, self.size);
+                    var b: i64 = 0;
+                    while b < self.size {
+                        let r: f32 = self.re[b];
+                        let q: f32 = self.im[b];
+                        self.power[b] = self.power[b] + r * r + q * q;
+                        b += 1;
+                    }
+                    self.fill = 0;
+                    self.frames_done = self.frames_done + 1;
+                }
+            }
+        }
+    }
+
+    /// @brief Find the strongest bin within `center_hz +- span_hz` (relative to the tuned
+    /// frequency), ignoring `+-dc_exclude_hz` around 0 Hz to avoid a receiver DC spike.
+    /// At least eight eligible bins are needed for median noise estimation.
+    pub fn analyze(self: &mut Self, rate_hz: f64, center_hz: f64, span_hz: f64,
+                   dc_exclude_hz: f64, min_snr_db: f64) -> carrier_estimate {
+        var estimate: carrier_estimate = carrier_estimate {
+            found: false, offset_hz: 0.0, snr_db: -200.0, noise_density: 0.0
+        };
+        if self.size == 0 || self.frames_done == 0 || !isfinite(rate_hz) || rate_hz <= 0.0 ||
+            !isfinite(center_hz) || !isfinite(span_hz) || span_hz < 0.0 ||
+            !isfinite(dc_exclude_hz) || dc_exclude_hz < 0.0 || !isfinite(min_snr_db) {
+            return estimate;
+        }
+        let bin_hz: f64 = rate_hz / f64(self.size);
+        if bin_hz <= 0.0 { return estimate; }
+        // Scan actual FFT bin centres within the requested span.
+        let nyquist: f64 = rate_hz * 0.5 - bin_hz;
+        let low_hz: f64 = center_hz - span_hz < -nyquist ? -nyquist : center_hz - span_hz;
+        let high_hz: f64 = center_hz + span_hz > nyquist ? nyquist : center_hz + span_hz;
+        if low_hz > high_hz { return estimate; }
+        var count: i64 = 0;
+        var best_power: f32 = -1.0f;
+        var best_offset: f64 = 0.0;
+        var best_bin: i64 = 0;
+        var signed_bin: i64 = i64(ceil(low_hz / bin_hz));
+        let last_bin: i64 = i64(floor(high_hz / bin_hz));
+        unsafe {
+            while signed_bin <= last_bin {
+                let offset: f64 = f64(signed_bin) * bin_hz;
+                if offset >= dc_exclude_hz || offset <= -dc_exclude_hz {
+                    let b: i64 = signed_bin < 0 ? signed_bin + self.size : signed_bin;
+                    let p: f32 = self.power[b];
+                    self.scratch[count] = p;
+                    count += 1;
+                    if p > best_power {
+                        best_power = p;
+                        best_offset = offset;
+                        best_bin = b;
+                    }
+                }
+                signed_bin += 1;
+            }
+        }
+        if count < 8 || best_power <= 0.0f {
+            return estimate;
+        }
+        let median: f32 = select_kth(self.scratch, count, count / 2);
+        let frames: f64 = f64(self.frames_done);
+        // Bin power for white noise of variance s2 is s2 * sum(w^2) per frame.
+        estimate.noise_density = f64(median) / (frames * self.window_energy) / rate_hz;
+        estimate.snr_db = median > 0.0f ? power_db(f64(best_power) / f64(median)) : 200.0;
+        // Parabolic interpolation on neighbouring bins refines the offset.
+        unsafe {
+            let left: f64 = f64(self.power[(best_bin + self.size - 1) % self.size]);
+            let mid: f64 = f64(best_power);
+            let right: f64 = f64(self.power[(best_bin + 1) % self.size]);
+            let denom: f64 = left - 2.0 * mid + right;
+            var delta: f64 = 0.0;
+            if denom < 0.0 {
+                delta = 0.5 * (left - right) / denom;
+            }
+            if delta > 0.5 {
+                delta = 0.5;
+            }
+            if delta < -0.5 {
+                delta = -0.5;
+            }
+            estimate.offset_hz = best_offset + delta * bin_hz;
+        }
+        estimate.found = estimate.snr_db >= min_snr_db;
+        return estimate;
+    }
+}

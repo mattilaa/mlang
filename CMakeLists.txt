@@ -462,6 +462,7 @@ add_library(mlang_std STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_matrix.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_simd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_fft.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_radio.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_strbuf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_bytes.c
     ${CMAKE_CURRENT_SOURCE_DIR}/stdlib/src/std_hash.c

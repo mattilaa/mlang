@@ -87,6 +87,7 @@ STDLIB_MODULE_DOCS: list[tuple[str, str]] = [
     ("std::print", "std_print.md"),
     ("std::process", "std_process.md"),
     ("std::protocol", "std_protocol.md"),
+    ("std::radio", "std_radio.md"),
     ("std::rand", "std_rand.md"),
     ("std::regex", "std_regex.md"),
     ("std::sed", "std_sed.md"),
@@ -119,6 +120,7 @@ MATH_DSP_MODULES = {
     "std::math",
     "std::numbers",
     "std::matrix",
+    "std::radio",
     "std::rand",
     "std::simd",
 }
@@ -318,6 +320,7 @@ STDLIB_MODULES = {
     "std::printf",
     "std::process",
     "std::protocol",
+    "std::radio",
     "std::rand",
     "std::regex",
     "std::sed",

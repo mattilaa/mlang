@@ -21,6 +21,8 @@ Currently provided:
   fixed-capacity `array<T, N>` type.
 - `std/ringbuffer.mla`: fixed-capacity `f32` history storage for numeric and
   realtime DSP algorithms, with allocation-free reads/writes after creation.
+- `std/radio.mla`: SDR baseband I/Q conversion, frequency mixing, FM and AM
+  demodulation, FIR decimation, biquad filters, FFT and carrier detection.
 - `std/audio.mla`: CoreAudio/JACK stereo output, decoded PCM files, reusable
   PCM blocks, and bounded realtime queues.
 - `std/midi.mla`: CoreMIDI/JACK MIDI device discovery, nonblocking input
