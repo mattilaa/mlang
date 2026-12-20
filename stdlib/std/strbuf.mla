@@ -327,6 +327,32 @@ pub fn zpad_i64(value: i64, width: i64) -> str8 {
     return pad_i64_left(value, width, "0");
 }
 
+/// @brief Format a finite number with `digits` decimal places (half away from zero
+/// in the exactly representable scaled range). Non-finite values return "null".
+/// Negative precision is treated as zero. Caller frees the returned string.
+pub fn fixed(value: f64, digits: i32) -> str8 {
+    let max_value: f64 = std::numeric_limits<f64>::max();
+    if !(value >= -max_value && value <= max_value) { return clone("null"); }
+    let precision: i32 = digits < 0 ? 0 : digits;
+    if precision > 15 { return format!("{:.precision$}", value); }
+    var scale: i64 = 1;
+    for i in 0..precision { scale = scale * 10; }
+    let magnitude: f64 = value < 0.0 ? -value : value;
+    if magnitude > 9.0e15 / f64(scale) {
+        return format!("{:.precision$}", value);
+    }
+    let scaled_value: f64 = magnitude * f64(scale);
+    var scaled: i64 = i64(scaled_value);
+    if scaled_value - f64(scaled) >= 0.5 { scaled += 1; }
+    let whole: i64 = scaled / scale;
+    let sign: str8 = value < 0.0 && scaled != 0 ? "-" : "";
+    if precision == 0 { return format!("{}{}", sign, whole); }
+    let fraction: str8 = zpad_i64(scaled % scale, i64(precision));
+    let out: str8 = format!("{}{}.{}", sign, whole, fraction);
+    free(fraction);
+    return out;
+}
+
 /// @brief Return a newly allocated trimmed string (both ends).
 pub fn trim(s: str8) -> str8 {
     return __mlang_std_strbuf_trim(s);

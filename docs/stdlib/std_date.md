@@ -35,6 +35,8 @@ Module file: `stdlib/std/date.mla`
 - `to_unix_tz(dt: date_time, zone: time_zone) -> i64`
 - `timezone_offset_at(zone: time_zone, timestamp: i64) -> utc_offset`
 - `format_iso8601(dt: date_time) -> str8`
+- `utc_iso_ms(epoch_ns: i64) -> str8` formats Unix epoch nanoseconds as UTC
+  ISO-8601 with millisecond precision, including pre-epoch values.
 - `format_iso8601_offset(dt: date_time, offset: utc_offset) -> str8`
 - `format_offset(offset: utc_offset) -> str8`
 - `format_date(dt: date_time) -> str8`

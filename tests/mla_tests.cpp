@@ -1999,6 +1999,50 @@ TEST_F(MLATest, DoubleLiteral)
     EXPECT_TRUE(output.find("3.14159") != std::string::npos);
 }
 
+TEST_F(MLATest, ScientificFloatingLiteralsPreservePrecision)
+{
+    EXPECT_EQ(compileAndRun(R"(
+        fn main() -> i32 {
+            let large: f64 = 9.0e15;
+            let small: f64 = 1e-300;
+            let single: f32 = 1.25E+1f;
+            println!("{:.0} {:.1e} {:.2}", large, small, single);
+            println!("{:.15} {:.1} {:.1}", 1.000000000000001, .5e1, 1.e2);
+            return 0;
+        }
+    )"), "9000000000000000 1.0e-300 12.50\n1.000000000000001 5.0 100.0\n");
+}
+
+TEST_F(MLATest, FloatingFormatPrecisionAndPresentation)
+{
+    EXPECT_EQ(compileAndRun(R"(
+        fn main() -> i32 {
+            let value: f32 = 1.25f;
+            let precision: i32 = 3;
+            print!("{:.2} ", value);
+            println!("{:.precision$} {:.1f} {:.2e} {:.2E} {:.3g}", value,
+                     -12.25, 0.00125, 0.00125, 12345.0);
+            let formatted: str8 = format!("{value:08.2f}|{value:.digits$}", value=value, digits=precision);
+            println!("{}", formatted);
+            println!("{}", 1.25);
+            return 0;
+        }
+    )"), "1.25 1.250 -12.2 1.25e-03 1.25E-03 1.23e+04\n00001.25|1.250\n1.250000\n");
+}
+
+TEST_F(MLATest, FloatingFormatRejectsInvalidTypesAndSpecifiers)
+{
+    writeSource(R"(fn main() -> i32 { println!("{:.2}", 42); return 0; })");
+    int exitCode = 0;
+    std::string diagnostics = compileCapture(exitCode);
+    EXPECT_NE(exitCode, 0);
+    EXPECT_NE(diagnostics.find("floating-point format specifier requires f32 or f64"), std::string::npos);
+    writeSource(R"(fn main() -> i32 { println!("{:.invalid}", 1.0); return 0; })");
+    diagnostics = compileCapture(exitCode);
+    EXPECT_NE(exitCode, 0);
+    EXPECT_NE(diagnostics.find("unsupported format specifier"), std::string::npos);
+}
+
 // ============================================================================
 // String Tests
 // ============================================================================

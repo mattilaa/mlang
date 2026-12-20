@@ -69,6 +69,11 @@ pub fn kind_invalid() -> i32 { return 0; }
 /// @brief Kind tag for JSON null.
 /// @return Integer kind discriminator.
 pub fn kind_null() -> i32 { return 1; }
+/// @brief JSON literal text for a boolean.
+pub fn json_bool(value: bool) -> str8 {
+    return value ? "true" : "false";
+}
+
 /// @brief Kind tag for JSON booleans.
 /// @return Integer kind discriminator.
 pub fn kind_bool() -> i32 { return 2; }

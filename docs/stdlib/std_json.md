@@ -18,6 +18,9 @@ fields declared with `@property(...)`, serialization also emits a sibling
 - `json_array_iter`
 - `json_object_iter`
 
+### Literal helpers
+- `json_bool(value: bool) -> str8` returns the static JSON literal `true` or `false`.
+
 ### Kind constants
 - `kind_invalid()`
 - `kind_null()`

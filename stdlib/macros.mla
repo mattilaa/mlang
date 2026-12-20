@@ -5,6 +5,7 @@
 // @builtin_macro println
 // Prints to stdout with a newline.
 // Usage: println!("format {}", value)
+// Floating-point precision: println!("{:.2}", value)
 
 // @builtin_macro print
 // Prints to stdout without a newline.
@@ -30,6 +31,7 @@
 // @builtin_macro format
 // Returns a formatted string.
 // Usage: let s: str8 = format!("{}", value);
+// Floating-point precision: format!("{:.2f}", value);
 
 // @builtin_macro assert_eq
 // Asserts that two values are equal. Debug-only by default.

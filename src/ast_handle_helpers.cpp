@@ -844,7 +844,7 @@ extern "C"
         return create_float_literal(value);
     }
 
-    ASTNode* mla_ast_literal_double(float value)
+    ASTNode* mla_ast_literal_double(double value)
     {
         return create_double_literal(value);
     }

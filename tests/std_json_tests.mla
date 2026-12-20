@@ -5,6 +5,7 @@ mod std::strbuf;
 
 use std::fs::File;
 use std::json::JsonDoc;
+use std::json::json_bool;
 use std::json::JsonArrayIter;
 use std::json::JsonObjectIter;
 use std::json::JsonValue;
@@ -312,4 +313,10 @@ fn test_iterators_and_from_file() -> i32 {
 #[test]
 fn test_stringify_and_parse_error() {
     verify(test_stringify_and_parse_error_impl() == 0);
+}
+
+#[test]
+fn test_json_boolean_literal() {
+    verify(eq(json_bool(true), "true") == 1);
+    verify(eq(json_bool(false), "false") == 1);
 }
