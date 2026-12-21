@@ -6,6 +6,10 @@ macOS installer, and SHA-256 checksums. After publication, it updates the
 GitHub wiki and opens a pull request to increment `BUGFIX` by one. **Reviewing and merging that PR is the
 user confirmation for the version bump.**
 
+Claude and Codex can run the release with the
+[`mlang-release` skill](.agents/skills/mlang-release/SKILL.md). Ask to prepare a
+release, accept its pull request, then ask to publish it.
+
 ## One-time GitHub setup
 
 1. Merge the release workflow and scripts into the repository's default branch.
