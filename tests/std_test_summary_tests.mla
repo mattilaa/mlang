@@ -30,7 +30,43 @@ fn read_child_stderr_all(err: ChildStderr) -> str8 {
 #[test]
 fn test_summary_lists_failing_test_names() -> i32 {
     let src_path: str8 = "/tmp/mlang_test_output_failure_summary_case.mla";
-    let src: str8 = "mod std::testing;\nuse std::testing::expect_true;\n\n#[test]\nfn test_first_failure_case() -> i32 {\n    expect_true(false);\n    return 1;\n}\n\n#[test]\nfn test_second_failure_case() -> i32 {\n    return 1;\n}\n\n#[test]\nfn test_passing_case() -> i32 {\n    return 0;\n}\n";
+    let src: str8 = "mod std::testing;
+use std::testing::*;
+
+#[test]
+fn test_first_failure_case() -> void {
+    expect_true(false);
+    println!(\"continued after expectation\");
+}
+
+#[test]
+fn test_second_failure_case() -> i32 {
+    expect_true(false);
+    return 0;
+}
+
+#[test]
+fn test_explicit_failure_case() -> i32 {
+    return 2;
+}
+
+#[test]
+fn test_passing_case() -> i32 {
+    expect_eq_i32(0, failures());
+    reset();
+    return 0;
+}
+
+struct Fixture { var value: i32; };
+#[fixture]
+impl Fixture {
+    fn teardown(self: &mut Self) -> void { expect_eq_i32(1, self.value); }
+    #[test]
+    fn test_teardown_failure(self: &mut Self) -> void { self.value = 0; }
+    #[test]
+    fn test_passing_fixture(self: &mut Self) -> i32 { self.value = 1; return 0; }
+}
+";
     let wr: result<i32, str8> = write_all_text(src_path, src);
     if wr.is_err(): { return 1; }
 
@@ -54,9 +90,13 @@ fn test_summary_lists_failing_test_names() -> i32 {
     let _ = child.close();
 
     if status.code() == 0: { return 1; }
-    if contains(stdout_text, "[SUMMARY] total=3 pass=1 fail=2") == 0: { return 1; }
+    if contains(stdout_text, "[SUMMARY] total=6 pass=2 fail=4") == 0: { return 1; }
     if contains(stdout_text, "[SUMMARY-FAIL] mlang_test_output_failure_summary_case.first failure case") == 0: { return 1; }
     if contains(stdout_text, "[SUMMARY-FAIL] mlang_test_output_failure_summary_case.second failure case") == 0: { return 1; }
+    if contains(stdout_text, "[SUMMARY-FAIL] mlang_test_output_failure_summary_case.explicit failure case") == 0: { return 1; }
+    if contains(stdout_text, "explicit failure case rc=2") == 0: { return 1; }
+    if contains(stdout_text, "[SUMMARY-FAIL] mlang_test_output_failure_summary_case.Fixture_teardown failure") == 0: { return 1; }
+    if contains(stdout_text, "continued after expectation") == 0: { return 1; }
     if contains(stderr_text, "[  FAILED  ] expect_true") == 0: { return 1; }
     return 0;
 }

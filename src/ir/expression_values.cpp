@@ -143,6 +143,20 @@ void CodeGenerator::emitNarrowCastRuntimeCheck(
     builder.SetInsertPoint(okBB);
 }
 
+llvm::Value* CodeGenerator::integerToFloatingPoint(
+    llvm::Value* value,
+    llvm::Type* targetType,
+    ExpressionNode* source,
+    int line,
+    const char* name)
+{
+    TypeNode* sourceType = inferExpressionTypeNode(source, line);
+    if(value->getType()->isIntegerTy(1) ||
+       (sourceType && isUnsignedType(sourceType->kind)))
+        return builder.CreateUIToFP(value, targetType, name);
+    return builder.CreateSIToFP(value, targetType, name);
+}
+
 llvm::Value* CodeGenerator::generateCastExpression(CastExpressionNode* node)
 {
     llvm::Value* value = generateExpression(node->expression);
@@ -283,7 +297,12 @@ llvm::Value* CodeGenerator::generateCastExpression(CastExpressionNode* node)
     {
         if(targetType->isFloatTy() || targetType->isDoubleTy())
         {
-            return builder.CreateSIToFP(value, targetType, "casttmp");
+            return integerToFloatingPoint(
+                value,
+                targetType,
+                node->expression,
+                node->line,
+                "casttmp");
         }
     }
 
@@ -292,7 +311,9 @@ llvm::Value* CodeGenerator::generateCastExpression(CastExpressionNode* node)
     {
         if(targetType->isIntegerTy())
         {
-            return builder.CreateFPToSI(value, targetType, "casttmp");
+            return isUnsignedType(node->targetType)
+                       ? builder.CreateFPToUI(value, targetType, "casttmp")
+                       : builder.CreateFPToSI(value, targetType, "casttmp");
         }
         // Float to double or double to float
         if(targetType->isFloatingPointTy())
@@ -1903,7 +1924,12 @@ llvm::Value* CodeGenerator::generateStructLiteral(StructLiteralNode* node)
             return builder.CreateFPCast(fieldValue, expectedType, "fpcast");
 
         if(actualType->isIntegerTy() && expectedType->isFloatingPointTy())
-            return builder.CreateSIToFP(fieldValue, expectedType, "sitofp");
+            return integerToFloatingPoint(
+                fieldValue,
+                expectedType,
+                valueExpr,
+                node->line,
+                "sitofp");
 
         if(actualType->isFloatingPointTy() && expectedType->isIntegerTy())
             return builder.CreateFPToSI(fieldValue, expectedType, "fptosi");

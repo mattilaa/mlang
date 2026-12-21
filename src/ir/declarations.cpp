@@ -2333,7 +2333,12 @@ void CodeGenerator::generateLetDeclaration(LetDeclNode* node)
         }
         else if(initType->isIntegerTy() && targetType->isFloatingPointTy())
         {
-            initValue = builder.CreateSIToFP(initValue, targetType, "sitofp");
+            initValue = integerToFloatingPoint(
+                initValue,
+                targetType,
+                node->expression,
+                node->line,
+                "sitofp");
         }
         else if(initType->isFloatingPointTy() && targetType->isIntegerTy())
         {
@@ -2754,9 +2759,11 @@ void CodeGenerator::generateVarDeclaration(VarDeclNode* node)
                     else if(
                         initValue->getType()->isIntegerTy() &&
                         targetType->isFloatingPointTy())
-                        initValue = builder.CreateSIToFP(
+                        initValue = integerToFloatingPoint(
                             initValue,
                             targetType,
+                            node->initExpr,
+                            node->line,
                             "static.sitofp");
                     else if(
                         initValue->getType()->isFloatingPointTy() &&
@@ -2808,9 +2815,11 @@ void CodeGenerator::generateVarDeclaration(VarDeclNode* node)
                     else if(
                         initValue->getType()->isIntegerTy() &&
                         targetType->isFloatingPointTy())
-                        initValue = builder.CreateSIToFP(
+                        initValue = integerToFloatingPoint(
                             initValue,
                             targetType,
+                            node->initExpr,
+                            node->line,
                             "global.sitofp");
                     else if(
                         initValue->getType()->isFloatingPointTy() &&
@@ -3781,8 +3790,12 @@ void CodeGenerator::generateVarDeclaration(VarDeclNode* node)
                 else if(
                     initType->isIntegerTy() && targetType->isFloatingPointTy())
                 {
-                    initValue =
-                        builder.CreateSIToFP(initValue, targetType, "sitofp");
+                    initValue = integerToFloatingPoint(
+                        initValue,
+                        targetType,
+                        node->initExpr,
+                        node->line,
+                        "sitofp");
                 }
                 else if(
                     initType->isFloatingPointTy() && targetType->isIntegerTy())

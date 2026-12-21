@@ -167,6 +167,11 @@ void __mlang_std_testing_report_summary(int32_t total, int32_t pass,
 void __mlang_std_testing_set_current_test(int32_t index, int32_t total,
                                           const char* test_name)
 {
+    g_testing_checks = 0;
+    g_testing_failures = 0;
+    g_testing_quiet = 0;
+    if(index == 1)
+        testing_clear_failed_tests();
     g_testing_current_index = index;
     g_testing_current_total = total;
     testing_set_current_name(test_name);
@@ -400,10 +405,6 @@ void __mlang_std_testing_reset(void)
     g_testing_checks = 0;
     g_testing_failures = 0;
     g_testing_quiet = 0;
-    g_testing_current_index = 0;
-    g_testing_current_total = 0;
-    testing_set_current_name("");
-    testing_clear_failed_tests();
 }
 
 int32_t __mlang_std_testing_checks(void)

@@ -1986,6 +1986,57 @@ TEST_F(MLATest, FloatLiteral)
     EXPECT_TRUE(output.find("3.14") != std::string::npos);
 }
 
+TEST_F(MLATest, UnsignedIntegerToFloatingPointConversions)
+{
+    EXPECT_EQ(
+        compileAndRun(R"(
+        fn as_double(x: f64) -> f64 { return x; }
+        fn from_byte(x: u8) -> f32 { return x; }
+        fn main() -> i32 {
+            let byte: u8 = 255u8;
+            var bytes: fixedarray<u8, 1> = {255u8};
+            let wide: u32 = 4294967295u32;
+            let implicit: f64 = byte;
+            var assigned: f32 = 0.0f;
+            assigned = byte;
+            println!("{:.0} {:.0} {:.0} {:.0} {:.0} {:.0}",
+                f32(byte), f64(bytes[0]), f64(wide), implicit, assigned, as_double(byte));
+            println!("{:.0} {:.0} {:.0} {:.0}",
+                from_byte(byte), f64(-1i8), f32(true), f64(255u8));
+            println!("{}", u8(255.0));
+            return 0;
+        }
+    )"),
+        "255 255 4294967295 255 255 255\n255 -1 1 255\n255\n");
+}
+
+TEST_F(MLATest, ExternFreeCoexistsWithStringBufferFree)
+{
+    EXPECT_EQ(
+        compileAndRun(R"(
+        mod std::strbuf;
+        use std::strbuf::free;
+        extern fn malloc(size: i64) -> ptr<void>;
+        extern fn free(p: ptr<void>) -> void;
+        fn main() -> i32 {
+            let text: str8 = format!("{}", 4);
+            free(text);
+            let other: str8 = format!("{}", 5);
+            std::strbuf::free(other);
+            unsafe {
+                let buffer: ptr<void> = malloc(16);
+                free(buffer);
+                let typed: ptr<u8> = ptr_from_address<u8>(ptr_address(malloc(16)));
+                free(typed);
+                free(malloc(16));
+            }
+            println!("ok");
+            return 0;
+        }
+    )"),
+        "ok\n");
+}
+
 TEST_F(MLATest, DoubleLiteral)
 {
     std::string code = R"(

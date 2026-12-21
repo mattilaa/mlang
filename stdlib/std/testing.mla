@@ -32,7 +32,8 @@ pub struct Mock {
 alias mock = Mock;
 
 
-/// Reset per-test expectation counters.
+/// Reset per-test expectation counters and quiet mode.
+/// The test runner checks the remaining failure count at the end of each test.
 /// @ingroup std_testing
 pub fn reset() -> void {
     __mlang_std_testing_reset();

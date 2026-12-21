@@ -2270,7 +2270,8 @@ static int is_ident_char_local(char c)
 
 static int is_generic_angle_open(const char* text, size_t lt_index)
 {
-    if(!text || text[lt_index] != '<')
+    if(!text || text[lt_index] != '<' || text[lt_index + 1u] == '<' ||
+       text[lt_index + 1u] == '=')
         return 0;
 
     size_t p = lt_index;
@@ -2304,7 +2305,7 @@ static int is_generic_angle_open(const char* text, size_t lt_index)
                 char nx = text[k];
                 if(nx == '\0' || nx == '\n' || nx == ')' || nx == ']' ||
                    nx == '}' || nx == ',' || nx == ';' || nx == ':' ||
-                   nx == '=' || nx == '{' || nx == '(')
+                   nx == '=' || nx == '{' || nx == '(' || nx == '>')
                 {
                     return seen_ident;
                 }
@@ -2421,7 +2422,10 @@ static int is_unary_plus_minus_context(const char* out, size_t w)
     {
         return 1;
     }
-    return 0;
+    const size_t end = j;
+    while(j > 0u && is_ident_char_local(out[j - 1u]))
+        --j;
+    return end - j == 6u && memcmp(out + j, "return", 6u) == 0;
 }
 
 static int has_unmatched_ternary_question(const char* out, size_t w)
@@ -2745,8 +2749,26 @@ static char* apply_spacing_rules(const char* text, int space_after_comma,
             }
         }
 
+        // A pair of closing generic delimiters is not a shift operator.
+        if(c == '>' && n1 == '>' && text[i + 2u] != '=' &&
+           is_generic_angle_close(text, i))
+        {
+            if(append_text_dyn(&out, &cap, &w, text + i, 2u) != 0)
+                goto oom;
+            ++i;
+            continue;
+        }
+        const int shift_operator = (c == '<' || c == '>') && n1 == c;
         int op_len = 0;
-        if(c == '.' && n1 == '.')
+        if(shift_operator)
+        {
+            op_len = text[i + 2u] == '=' ? 3 : 2;
+        }
+        else if(c == '<' && n1 == '=' && text[i + 2u] == '>')
+        {
+            op_len = 3;
+        }
+        else if(c == '.' && n1 == '.')
         {
             op_len = (text[i + 2u] == '=') ? 3 : 2;
         }
@@ -2778,9 +2800,9 @@ static char* apply_spacing_rules(const char* text, int space_after_comma,
 
         if(op_len > 0)
         {
-            if(c == '<' && is_generic_angle_open(text, i))
+            if(!shift_operator && c == '<' && is_generic_angle_open(text, i))
                 op_len = 0;
-            if(c == '>' && is_generic_angle_close(text, i))
+            if(!shift_operator && c == '>' && is_generic_angle_close(text, i))
                 op_len = 0;
         }
 
@@ -2790,7 +2812,7 @@ static char* apply_spacing_rules(const char* text, int space_after_comma,
             const int unary_plus_minus =
                 (op_len == 1 && (c == '+' || c == '-') &&
                  is_unary_plus_minus_context(out, w));
-            if(c == '<' || c == '>')
+            if(!shift_operator && (c == '<' || c == '>'))
                 space_for_this_operator = space_around_relational_operators;
             const int keep_compact = (op_len >= 2 && c == '.') ? 1 : 0;
             if(unary_plus_minus == 0)
@@ -2837,6 +2859,57 @@ oom:
     return dup_cstr("");
 }
 
+// Skip a quoted string or comment when scanning a line for code braces.
+// State is retained for multiline strings and block comments.
+static const char* skip_brace_noncode(
+    const char* p,
+    const char* end,
+    int* in_string,
+    int* in_block_comment)
+{
+    const char* q = p;
+    if(!*in_block_comment && (*in_string || *q == '"'))
+    {
+        if(!*in_string)
+        {
+            *in_string = 1;
+            ++q;
+        }
+        while(q < end)
+        {
+            if(*q == '\\' && q + 1 < end)
+                q += 2;
+            else if(*q++ == '"')
+            {
+                *in_string = 0;
+                break;
+            }
+        }
+        return q;
+    }
+    if(*in_block_comment || (q + 1 < end && q[0] == '/' && q[1] == '*'))
+    {
+        if(!*in_block_comment)
+        {
+            *in_block_comment = 1;
+            q += 2;
+        }
+        while(q < end)
+        {
+            if(q + 1 < end && q[0] == '*' && q[1] == '/')
+            {
+                *in_block_comment = 0;
+                return q + 2;
+            }
+            ++q;
+        }
+        return q;
+    }
+    if(q + 1 < end && q[0] == '/' && q[1] == '/')
+        return end;
+    return p;
+}
+
 static char* apply_single_line_brace_spacing(const char* text, int enable)
 {
     if(!text || enable == 0)
@@ -2850,37 +2923,35 @@ static char* apply_single_line_brace_spacing(const char* text, int enable)
     out[0] = '\0';
 
     const char* p = text;
-    int in_multiline_string = 0;
+    int in_string = 0;
+    int in_block_comment = 0;
     while(*p)
     {
         const char* ls = p;
         while(*p && *p != '\n')
             ++p;
         const char* le = p;
-        int line_string_state = in_multiline_string;
-        const int preserve_line =
-            line_multiline_string_fragment(ls, (size_t)(le - ls),
-                                           &line_string_state);
-        in_multiline_string = line_string_state;
-        if(preserve_line)
-        {
-            if(append_text_dyn(&out, &cap, &w, ls, (size_t)(le - ls)) != 0)
-                goto oom;
-            if(*p == '\n')
-            {
-                if(append_char_dyn(&out, &cap, &w, '\n') != 0)
-                    goto oom;
-                ++p;
-            }
-            continue;
-        }
+        const int started_in_string = in_string;
+        const int started_in_block = in_block_comment;
+        int saw_open = 0;
         int single_line = 0;
-        const char* open = memchr(ls, '{', (size_t)(le - ls));
-        const char* close = memchr(ls, '}', (size_t)(le - ls));
-        if(open && close && open < close)
-            single_line = 1;
+        for(const char* q = ls; q < le;)
+        {
+            const char* next =
+                skip_brace_noncode(q, le, &in_string, &in_block_comment);
+            if(next != q)
+            {
+                q = next;
+                continue;
+            }
+            if(*q == '{')
+                saw_open = 1;
+            else if(*q == '}' && saw_open)
+                single_line = 1;
+            ++q;
+        }
 
-        if(!single_line)
+        if(!single_line || started_in_string || in_string)
         {
             if(append_text_dyn(&out, &cap, &w, ls, (size_t)(le - ls)) != 0)
                 goto oom;
@@ -2888,8 +2959,20 @@ static char* apply_single_line_brace_spacing(const char* text, int enable)
         else
         {
             const char* q = ls;
+            int line_string = started_in_string;
+            int line_block = started_in_block;
             while(q < le)
             {
+                const char* next =
+                    skip_brace_noncode(q, le, &line_string, &line_block);
+                if(next != q)
+                {
+                    if(append_text_dyn(&out, &cap, &w, q, (size_t)(next - q)) !=
+                       0)
+                        goto oom;
+                    q = next;
+                    continue;
+                }
                 if(*q == '{')
                 {
                     if(append_char_dyn(&out, &cap, &w, '{') != 0)
