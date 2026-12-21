@@ -1,3 +1,52 @@
+# MLang 0.4.8
+
+MLang 0.4.8 adds software-defined radio primitives to the standard library,
+scientific-notation literals and floating-point formatting, and fixes compiler,
+test runner, and formatter regressions discovered during radio development.
+
+## Standard library
+
+- Add [`std::radio`](docs/stdlib/std_radio.md), adapted from mlavaisala, for
+  block-oriented complex I/Q processing, unsigned 8-bit I/Q conversion, power
+  measurement, frequency mixing, FM demodulation, and AM envelope detection.
+- Include FIR low-pass filtering and integer decimation, Butterworth biquad
+  filters, in-place FFT, and averaged-spectrum carrier detection with SNR and
+  noise-density estimates. Streaming processing is allocation-free after
+  workspace creation.
+- Add `std::strbuf::fixed(value, digits)` for fixed-decimal numbers,
+  `std::date::utc_iso_ms(epoch_ns)` for UTC timestamps with millisecond
+  precision, and `std::json::json_bool(value)` for JSON boolean literals.
+
+## Language and compiler
+
+- Support scientific-notation literals for `f32` and `f64`, such as `1e-20`,
+  `1.25E+2f`, and `9.0e15`. Preserve full double precision when parsing `f64`.
+- Support fixed decimal precision, scientific notation, significant digits,
+  field widths, and named runtime precision in `format!` and the print macros.
+- Preserve unsigned integer values in floating-point casts and scalar
+  conversions, including `f32(255u8) == 255.0f`.
+- Resolve raw pointer and string overloads using their source-level types,
+  so C `free(ptr<void>)` can coexist with `std::strbuf::free(str8)`.
+
+## Testing and tooling
+
+- Mark a test as failed when a non-fatal `expect_*` assertion records a failure,
+  while continuing execution and isolating expectation counters between tests.
+  Include fixture setup and teardown in the final test result.
+- Preserve strings containing escaped braces, scientific exponent signs, unary
+  minus, shift operators (`<<`, `>>`, `<<=`, `>>=`), and nested generic
+  delimiters in `mlang-format`.
+- Add synthetic radio, floating-point, test outcome, and formatter regression
+  coverage. Correct the generated wiki page names for flat multimaps and
+  multisets, and add the MLang release skill.
+
+## Migration notes
+
+- Tests that intentionally exercise failing `expect_*` assertions should inspect
+  their recorded failures and call `std::testing::reset()` afterward.
+- Direct unsigned-to-floating-point casts and floating-point precision format
+  specifiers can replace numeric conversion and formatting workarounds.
+
 # MLang 0.4.7
 
 MLang 0.4.7 adds USB and Bluetooth Low Energy connectivity to the standard
